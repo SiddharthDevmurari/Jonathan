@@ -29,7 +29,7 @@ After it starts, Jonathan sits in the tray (bottom-right, near the clock). Press
 ## Run from source
 
 ```bash
-npm install          # Electron only; there are no other dependencies
+npm install          # only Electron and its packager; no other dependencies
 npm start            # starts Jonathan in the tray
 ```
 
@@ -181,16 +181,18 @@ An activity log stays on your PC in `%APPDATA%\Jonathan\traces`.
 ## How it's built
 
 ```
-Electron main (src/main)  ── tray, hotkeys, bar, buddy overlay, confirm card, voice, key storage
+Electron main (src/main)  ── tray, hotkeys, bar, pointer overlay, talk box, confirm card, voice, key storage
   └─ Agent (src/engine/agent.js) ── plan once → look → decide → validate → safety gate → act → verify → repeat
        ├─ planner.js   second model: request + open windows + browser tabs → steps and questions
        ├─ files.js     find files by fuzzy name in your folders + Windows index
        ├─ instant.js   local English/Hinglish commands
        ├─ apps.js      Start-menu index + fuzzy match + switch / launch / website / taskbar-search fallback
-       ├─ tools.js     the model's actions (open_app, open_url, click, type_text, press_keys, scroll, ask_user, done…)
+       ├─ tools.js     the model's actions (open_app, open_url, click, type_text, press_keys, scroll, talk, ask_user, done…)
+       ├─ talk.js      talk-back picks ("the second one") → play on Spotify or YouTube
+       ├─ pointer.js   Jonathan's own pointer leads every click; your mouse is never dragged
        ├─ skills.js + skill-runner.js   one-step skills: maps, calendar, media, system, files, write_note, code_editor, ask_claude, gmail,
        │                                plan_schedule, capture, record, attach_file, look_camera, edit_text, standing_rule
-       ├─ doer-exam.js 18 fixed screens with checks on the model's tool choices (npm run doer-exam)
+       ├─ doer-exam.js 19 fixed screens with checks on the model's tool choices (npm run doer-exam)
        ├─ safety.js    deny / confirm / allow, with a floor that hands-free can't switch off
        ├─ providers/gemini.js   REST, free-model fallback on 429/503, speech-to-text
        └─ hand.js ⇄ native/hand.cs   long-lived PowerShell + C# helper: screenshots, UI Automation, SendInput, TTS
@@ -201,8 +203,8 @@ Electron main (src/main)  ── tray, hotkeys, bar, buddy overlay, confirm card
 
 ## Make a release (maintainers)
 
-1. Raise `"version"` in `package.json` (for example `0.2.0`) and commit.
-2. Tag and push: `git tag v0.2.0` then `git push origin main --tags`.
+1. Raise `"version"` in `package.json` (for example `0.3.0`) and commit.
+2. Tag and push: `git tag v0.3.0` then `git push origin main --tags`.
 3. GitHub Actions (`.github/workflows/release.yml`) runs the tests, builds the installer and the portable `.exe`, and
    attaches them to a **draft** release. Open *Releases*, check the draft, write what changed, press **Publish release**.
 
@@ -211,8 +213,8 @@ To build on your own PC instead: `npm run dist` (files land in `dist/`).
 ## Develop
 
 ```bash
-npm test                                   # 82 offline tests: fake screen, fake input, fake home folder, scripted models
-npm run doer-exam                          # the model's tool choices on 18 fixed screens (real Gemini, ~18 calls; --only name,name)
+npm test                                   # 96 offline tests: fake screen, fake input, fake home folder, scripted models
+npm run doer-exam                          # the model's tool choices on 19 fixed screens (real Gemini, ~19 calls; --only name,name)
 npm run speed                              # speed report from your local traces
 node src/cli.js "open notepad"             # practice run in the terminal (nothing is clicked)
 node src/cli.js --live "calculator kholo"  # really does it
@@ -225,7 +227,6 @@ Set `JONATHAN_SHOW_IN_CAPTURE=1` to let screenshots include Jonathan's own windo
 - Gemini Live voice (talk over it, ~0.5 s replies): the next big piece; today voice is push-to-talk + follow-up listening
 - Barge-in (speaking while it works interrupts it)
 - "Hey Jonathan" wake word
-- An offline speech model and a local AI model (Ollama)
+- An offline speech model, and a local model (Ollama) for the doer too (today only the planner can be local, after its test)
 - Multi-monitor polish
 - A signed installer
-- The app logo (put it at `assets/logo.png` and it's used automatically)
