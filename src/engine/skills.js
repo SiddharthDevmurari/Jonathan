@@ -65,13 +65,14 @@ const TOOLS = [
   {
     name: "media",
     description:
-      "Music and video. play with a query: opens the search on youtube (default), ytmusic or spotify; then click the first real result to play it. " +
+      "Music and video. play with a query: opens the search, then click the first real result to play it. Leave app empty unless the " +
+      "user named one: then it uses the Spotify app if installed, else YouTube. " +
       "pause, resume, next, previous: controls whatever is playing (media keys), no clicking.",
     parameters: {
       type: "object",
       properties: {
         action: str("", { enum: ["play", "pause", "resume", "next", "previous"] }),
-        app: str("Where to play (play).", { enum: ["youtube", "ytmusic", "spotify"] }),
+        app: str("Only if the user named it (play).", { enum: ["youtube", "ytmusic", "spotify"] }),
         query: str("Song, artist, video or playlist to find (play)."),
         plan_step: planStep,
       },

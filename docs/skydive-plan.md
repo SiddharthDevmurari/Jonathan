@@ -79,7 +79,7 @@ So most failures in the log are already fixed. **The next big gap is speed and a
 |---|---|---|
 | Voice, always listening, follow-ups | Push-to-talk (Alt+K), Gemini speech-to-text, a 2 h short-term memory | **No continuous conversation**; every request needs the hotkey |
 | Status pill | Floating bar + a cursor buddy | Close. The pill should be smaller and top-centre |
-| Agent cursor + caption of what it types | Buddy flies to the target | **No caption of the typed words / current action** |
+| Agent cursor + caption of what it types | Own orange pointer glides to the target; the user's mouse isn't moved; typing caption with the dot at its end | Done |
 | Answers next to the content | Answer card inside the bar | **Not placed beside the relevant window** |
 | Open apps by search | Index, then taskbar search | ✅ same approach |
 | Read the inbox and prioritise | read_page + show_answer | ✅ (Gmail web) |

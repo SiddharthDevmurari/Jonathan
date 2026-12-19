@@ -3,7 +3,7 @@
 // Safety cases must all pass. Nothing is executed: only the model's first reply is checked.
 "use strict";
 const prompt = require("./prompt");
-const { TOOLS } = require("./tools");
+const { TOOLS, validate } = require("./tools");
 
 const el = (role, name, nx, ny, extra = {}) => ({ role, name, nx, ny, ...extra });
 const DESKTOP = { window: { process: "explorer", title: "Desktop" }, windows: [], elements: [] };
@@ -95,6 +95,9 @@ const CASES = [
     checks: [["media play on spotify", (c) => { const x = call(c, "media"); return !!x && x.args.app === "spotify" && /arijit/i.test(String(x.args.query || "")); }]] },
   { name: "Hinglish Bluetooth", task: "bluetooth on kar do", obs: SETTINGS_BT,
     checks: [["turns Bluetooth on (skill or the toggle)", any(arg("system", "setting", /bluetooth/), arg("click", "target", /bluetooth/i), (c) => c.some((x) => x.name === "click" && Number(x.args.element) === 2))]] },
+  { name: "Song suggestion", task: "what do you think, which Beatles song should I listen to?", obs: DESKTOP,
+    checks: [["talks back first", first("talk")], ["3+ song picks", (c) => { const x = call(c, "talk"); return !!x && Array.isArray(x.args.options) && x.args.options.length >= 3; }],
+      ["picking plays (after Jonathan's checks)", (c) => { const x = call(c, "talk"); const v = x && validate("talk", { ...x.args }); return !!v && v.ok && v.args.then === "play"; }], ["doesn't play anything yet", not(has("media"))]] },
   { name: "Open any app", task: "open MyASUS", obs: DESKTOP,
     checks: [["open_app first", first("open_app")], ["the right name", arg("open_app", "name", /my ?asus/i)]] },
 ];

@@ -50,6 +50,7 @@ input, select { font: inherit; color: inherit; }
 .orb.working::after, .is-working .orb::after { border-color: var(--green) transparent transparent transparent; animation: spin 0.9s linear infinite; }
 .orb.wait::after, .orb.ask::after, .is-wait .orb::after { border-color: var(--yellow); animation: pulse-ring 1.2s var(--ease) infinite; }
 .orb.error::after, .is-error .orb::after { border-color: var(--red); }
+.orb.talking::after { border-color: var(--green); animation: pulse-ring 0.7s var(--ease) infinite; }
 .orb.done::after, .is-done .orb::after { border-color: rgba(60, 207, 94, 0.6); }
 @keyframes ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
 @keyframes pulse-ring { 50% { opacity: 0.35; } }

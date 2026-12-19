@@ -1,37 +1,60 @@
-/* Agent cursor (Skydive-style dot) with a caption bubble saying what it is doing. Click-through. */
-html, body { width: 100%; height: 100%; }
-.buddy { position: absolute; left: 0; top: 0; --c: var(--green);
-  transition: transform 0.45s var(--ease), opacity 0.2s; opacity: 0; will-change: transform; }
-.buddy.show { opacity: 1; }
-.buddy.instant { transition: opacity 0.2s; }
-.core { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg);
-  border: 3px solid var(--c); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); display: grid; place-items: center; color: var(--c);
-  transition: border-color 0.2s, transform 0.2s var(--ease); }
-.halo { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); opacity: 0.35; }
-.check { width: 10px; height: 10px; display: none; }
-.ring { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; }
-.label { position: absolute; left: 20px; top: 14px; white-space: nowrap; font-size: 12.5px; font-weight: 500; color: var(--ink);
-  background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 6px 11px; max-width: 380px;
-  overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
-.label:empty { display: none; }
+/* Jonathan's own pointer (Skydive-style, in orange) and the caption it types into. Click-through. */
+html, body { width: 100%; height: 100%; overflow: hidden; }
+:root { --orange: #fa7412; --orange-soft: rgba(250, 116, 18, 0.42); }
 
-.buddy.idle .halo { border-style: dashed; }
-.buddy.listening .ring { animation: ring 1.4s var(--ease) infinite; }
-.buddy.listening .ring.r2 { animation-delay: 0.7s; }
-@keyframes ring { 0% { opacity: 0.8; transform: scale(0.9); } 100% { opacity: 0; transform: scale(2.2); } }
-.buddy.thinking .halo { border-style: dashed; opacity: 0.8; animation: spin 1.2s linear infinite; }
-.buddy.acting .core { transform: scale(0.85); }
-.buddy.acting .halo { opacity: 0.8; animation: tap 0.9s var(--ease) infinite; }
-@keyframes tap { 50% { transform: scale(0.8); } }
-.buddy.waiting { --c: var(--yellow); }
-.buddy.waiting .halo { opacity: 0.8; animation: tap 1.2s var(--ease) infinite; }
-.buddy.done .check { display: block; }
-.buddy.done .core { background: var(--green); color: var(--green-ink); }
-.buddy.error { --c: var(--red); }
-.buddy.error .core { animation: shake 0.35s; }
-@keyframes shake { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+/* The element's origin is the arrow's tip: the exact point Jonathan acts on. */
+.agent { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; will-change: transform, opacity;
+  transition: opacity 0.18s ease-out; }
+.agent.show { opacity: 1; }
+.arrow { position: absolute; left: -2px; top: -2px; overflow: visible; transform-origin: 2px 2px;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.38)); transition: transform 0.16s var(--ease), opacity 0.16s; }
+.agent.pop .arrow { animation: pop 0.22s var(--ease); }
+@keyframes pop { from { transform: scale(0.4); opacity: 0; } }
+.agent.press .arrow { transform: scale(0.8); transition-duration: 0.07s; }
 
-.target { position: absolute; border: 2px solid var(--green); border-radius: 10px; opacity: 0; transition: opacity 0.18s; pointer-events: none;
-  box-shadow: 0 0 0 4px rgba(60, 207, 94, 0.15); }
+/* A soft glow behind the arrow for the waiting states. */
+.halo { position: absolute; left: -12px; top: -8px; width: 38px; height: 38px; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--glow, var(--orange-soft)) 0%, transparent 68%); transition: opacity 0.2s; }
+.agent.thinking .halo { animation: breathe 1.3s ease-in-out infinite; }
+.agent.talking .halo { animation: breathe 0.6s ease-in-out infinite; }
+.agent.listening { --glow: rgba(60, 207, 94, 0.5); }
+.agent.listening .halo { animation: breathe 1s ease-in-out infinite; }
+.agent.waiting { --glow: rgba(242, 196, 24, 0.55); }
+.agent.waiting .halo { animation: breathe 0.9s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: 0.25; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+
+/* The click: the arrow dips and a ring spreads from the tip. */
+.ripple { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border-radius: 50%;
+  border: 2px solid var(--orange); opacity: 0; transform: scale(0.2); }
+.ripple.go { animation: ripple 0.45s cubic-bezier(0.2, 0.7, 0.3, 1); }
+@keyframes ripple { 0% { opacity: 0.95; transform: scale(0.2); } 100% { opacity: 0; transform: scale(1); } }
+
+.agent.error .arrow path { fill: var(--red); }
+.agent.error .arrow { animation: shake 0.35s; }
+@keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.check { position: absolute; left: 13px; top: 19px; width: 15px; height: 15px; padding: 2px; border-radius: 50%;
+  background: var(--green); color: var(--green-ink); opacity: 0; transform: scale(0.5); transition: opacity 0.18s, transform 0.22s var(--ease); }
+.agent.done .check { opacity: 1; transform: none; }
+
+/* Typing: the arrow shrinks into the dot that rides at the end of the words. */
+.agent.typing .arrow { transform: scale(0); opacity: 0; }
+.caption { position: absolute; left: 0; top: 0; display: flex; align-items: center; white-space: nowrap;
+  padding: 8px 13px 8px 14px; border-radius: 999px; background: rgba(255, 255, 255, 0.97); color: #17181a;
+  font: 500 15px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; letter-spacing: 0.005em;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  opacity: 0; transform: scale(0.85); transform-origin: 19px 50%; transition: opacity 0.16s, transform 0.2s var(--ease); }
+.caption.show { opacity: 1; transform: none; }
+.words { max-width: 520px; overflow: hidden; }
+.words:not(:empty) { margin-right: 7px; }
+.caret { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--orange);
+  box-shadow: 0 0 0 2px rgba(250, 116, 18, 0.18); }
+
+/* Shown only while Jonathan waits for your OK on that control. */
+.target { position: absolute; border: 2px solid var(--yellow); border-radius: 10px; opacity: 0; transition: opacity 0.18s; pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(242, 196, 24, 0.18); }
 .target.show { opacity: 1; }
-.target.waiting { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(242, 196, 24, 0.18); }
+
+@media (prefers-reduced-motion: reduce) {
+  .halo, .ripple.go, .agent.pop .arrow, .agent.error .arrow { animation: none !important; }
+  .caption, .arrow { transition: none; }
+}

@@ -8,6 +8,7 @@ const S = require("./skills");
 const files = require("./files");
 const schedule = require("./schedule");
 const { voiceAnswer } = require("./safety");
+const { hasSpotify } = require("./talk");
 
 const sleep = S.sleep;
 const EXE = { chrome: "chrome.exe", msedge: "msedge.exe", edge: "msedge.exe", firefox: "firefox.exe", brave: "brave.exe" };
@@ -18,7 +19,7 @@ function label(name, a) {
   switch (name) {
     case "maps": return a.action === "directions" ? `Directions to ${a.destination}` : `Find “${a.query}” on Maps`;
     case "calendar": return a.action === "create" ? `New event “${a.title}”` : a.action === "search" ? `Search calendar for “${a.query}”` : `Open calendar (${a.action}${a.date ? " " + a.date : ""})`;
-    case "media": return a.action === "play" ? `Play “${a.query}” on ${a.app || "youtube"}` : `Media: ${a.action}`;
+    case "media": return a.action === "play" ? `Play “${a.query}”${a.app ? " on " + a.app : ""}` : `Media: ${a.action}`;
     case "system": return a.value !== undefined ? `Set ${a.setting} to ${a.value}` : `System: ${a.setting.replace(/_/g, " ")}${a.state ? " " + a.state : ""}`;
     case "files": return `${a.action.replace("_", " ")} ${a.name || ""}${a.to ? " → " + a.to : ""}${a.new_name ? " → " + a.new_name : ""}`.trim();
     case "write_note": return `Write a note in ${a.app}`;
@@ -158,8 +159,9 @@ const SKILL = {
       await ag.hand.call("keys", { vks: [keys] });
       return { ok: true, summary: { pause: "Paused.", resume: "Playing.", next: "Next track.", previous: "Previous track." }[a.action] };
     }
-    const app = a.app || "youtube";
-    const spotifyApp = app === "spotify" && (ag.index.apps || []).some((x) => /^spotify\b/i.test(x.name));
+    const installed = hasSpotify(ag.index && ag.index.apps);
+    const app = a.app || (installed ? "spotify" : "youtube"); // no app named: the Spotify app if installed, else YouTube
+    const spotifyApp = app === "spotify" && installed;
     const url = S.mediaUrl({ ...a, app }, { spotifyApp });
     let how;
     if (spotifyApp) {

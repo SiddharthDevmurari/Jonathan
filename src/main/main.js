@@ -11,6 +11,9 @@ const { Agent } = require("../engine/agent");
 const { Ollama } = require("../engine/providers/ollama");
 const { runExam } = require("../engine/exam");
 const { voiceAnswer } = require("../engine/safety");
+const talk = require("../engine/talk");
+const { glideMs } = require("../engine/pointer");
+const { hasSpotify } = talk;
 
 app.setName("Jonathan");
 if (process.platform === "win32") app.setAppUserModelId("com.jonathan.desktop");
@@ -23,11 +26,13 @@ const CONFIRM_W = 390;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let store, hand, index, provider, agent;
-let tray, bar, overlay, confirmWin, pillWin, cardWin;
+let tray, bar, overlay, confirmWin, pillWin, cardWin, bubbleWin;
 let voiceUi = false; // talking (hotkey / follow-up): the pill shows progress instead of the bar
 let speakingUntil = 0;
 let cardH = 200, cardAnchor = null, cardTimer = null;
-const CARD_W = 420, PILL_W = 500;
+const CARD_W = 420, PILL_W = 500, BUBBLE_W = 370;
+// Jonathan talking back: the box beside the cursor buddy, and the picks it offered ("the second one" plays it).
+let bubbleH = 150, bubbleAt = null, bubbleTimer = null, talkState = null;
 let answerOpen = false;
 let ollama, examRunning = null;
 let prevForeground = null;
@@ -37,7 +42,9 @@ let pendingConfirm = null;
 let listening = false;
 let barAt = "top";
 let barHeight = 120;
-let lastBuddy = null;
+// Jonathan's own pointer on the overlay (DIP): where it is, and when its current glide ends.
+// It never follows the user's mouse; it only appears beside it, then goes where Jonathan acts.
+let lastBuddy = null, buddyArrive = 0;
 let hideBarTimer = null, hideOverlayTimer = null;
 const hotkeys = { bar: null, talk: null };
 
@@ -70,6 +77,7 @@ async function start() {
   createConfirm();
   createPill();
   createCard();
+  createBubble();
   createTray();
   registerHotkeys();
   ipc();
@@ -262,6 +270,91 @@ function placeCard() {
   cardWin.setBounds({ x, y, width: CARD_W, height: H });
 }
 
+function createBubble() {
+  bubbleWin = new BrowserWindow({
+    width: BUBBLE_W, height: bubbleH, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
+    alwaysOnTop: true, skipTaskbar: true, show: false, hasShadow: false, focusable: false, backgroundColor: "#00000000",
+    webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  bubbleWin.setAlwaysOnTop(true, "screen-saver");
+  if (!process.env.JONATHAN_SHOW_IN_CAPTURE) bubbleWin.setContentProtection(true);
+  bubbleWin.loadFile(path.join(UI, "bubble.html"));
+}
+
+/** Below-right of the buddy; flips left / up near the screen edges. */
+function placeBubble() {
+  if (!bubbleAt) return;
+  const p = bubbleAt, wa = screen.getDisplayNearestPoint(p).workArea, H = Math.min(bubbleH, 520);
+  let x = p.x + 16, y = p.y + 14, corner = "tl";
+  if (x + BUBBLE_W > wa.x + wa.width - 4) { x = p.x - BUBBLE_W - 16; corner = "tr"; }
+  if (y + H > wa.y + wa.height - 4) { y = p.y - H - 14; corner = corner === "tl" ? "bl" : "br"; }
+  x = Math.round(Math.max(wa.x + 4, Math.min(x, wa.x + wa.width - BUBBLE_W - 4)));
+  y = Math.round(Math.max(wa.y + 4, Math.min(y, wa.y + wa.height - H - 4)));
+  bubbleWin.setBounds({ x, y, width: BUBBLE_W, height: H });
+  send(bubbleWin, "bubble-corner", corner);
+}
+
+function buddyTalk(state) {
+  if (!overlay || !bubbleAt) return;
+  moveBuddy(bubbleAt, { state });
+}
+
+/**
+ * Show Jonathan's pointer at p (DIP) or glide it there. Returns the glide time; arrive() waits for it.
+ * It appears beside the user's mouse the first time and after hiding, never on top of it.
+ */
+function moveBuddy(p, b = {}) {
+  const before = overlay.getBounds();
+  const ob = toOverlay(p);
+  const sameScreen = before.x === ob.x && before.y === ob.y && before.width === ob.width && before.height === ob.height;
+  const from = overlay.isVisible() && lastBuddy && sameScreen ? lastBuddy : null;
+  const ms = from && !b.instant ? glideMs(Math.hypot(p.x - from.x, p.y - from.y)) : 0;
+  if (ms) buddyArrive = Date.now() + ms;
+  else if (!from) buddyArrive = Date.now() + 120; // popping in
+  lastBuddy = p;
+  clearTimeout(hideOverlayTimer);
+  if (!overlay.isVisible()) overlay.showInactive();
+  send(overlay, "buddy", { x: p.x - ob.x, y: p.y - ob.y, ms, state: b.state, rect: b.rect });
+  return ms;
+}
+
+/** Where the pointer first appears: just beside the user's own mouse. */
+function buddySpawn() {
+  const c = screen.getCursorScreenPoint();
+  return { x: c.x + 26, y: c.y + 26 };
+}
+
+function hideBuddy() {
+  send(overlay, "overlay-hide");
+  lastBuddy = null;
+  setTimeout(() => { if (!lastBuddy) overlay.hide(); }, 250);
+}
+
+/** Jonathan says something: the buddy comes to the mouse, a box opens beside it, and he says it aloud. */
+function showBubble(a) {
+  talkState = a.options ? { options: a.options, then: a.then, at: Date.now() } : null;
+  const c = screen.getCursorScreenPoint();
+  bubbleAt = { x: c.x + 24, y: c.y + 24 };
+  send(bubbleWin, "bubble", { say: a.say, title: a.title, options: a.options || [], then: a.then, spotify: hasSpotify(index.apps) });
+  placeBubble();
+  bubbleWin.showInactive();
+  bubbleWin.moveTop();
+  buddyTalk("talking");
+  const ms = speak(a.say, { always: true }) || 600 + a.say.length * 55;
+  setTimeout(() => { if (bubbleWin.isVisible() && !agent.busy) buddyTalk("idle"); }, ms);
+  clearTimeout(bubbleTimer);
+  bubbleTimer = setTimeout(hideBubble, a.options ? 5 * 60 * 1000 : Math.max(8000, ms + 4000));
+}
+
+function hideBubble() {
+  clearTimeout(bubbleTimer);
+  if (!bubbleWin || !bubbleWin.isVisible()) return;
+  send(bubbleWin, "bubble-hide");
+  setTimeout(() => bubbleWin.hide(), 160);
+  bubbleAt = null;
+  if (!agent.busy) hideBuddy();
+}
+
 async function showCard(a) {
   try { const fg = await hand.call("foreground", {}, 1500); cardAnchor = fg.window && fg.window.pid !== process.pid ? fg.window : prevForeground; }
   catch { cardAnchor = prevForeground; }
@@ -425,8 +518,9 @@ function listenForFollowUp() {
 function send(win, ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
 function notice(text, tone) { send(bar, "notice", { text, tone }); }
 
-function speak(text) {
-  if (!text || !store.settings.voiceReplies || currentSource !== "voice") return 0;
+function speak(text, { always = false } = {}) {
+  // Voice tasks are answered aloud; Jonathan's talk-back box is spoken for typed requests too.
+  if (!text || !store.settings.voiceReplies || (currentSource !== "voice" && !always)) return 0;
   hand.call("say", { text }).catch(() => {});
   const ms = 600 + text.length * 70;
   speakingUntil = Math.max(speakingUntil, Date.now() + ms);
@@ -458,25 +552,31 @@ function makeUi() {
       if (currentSource === "voice") speak(a.title ? `${a.title}. It's on screen.` : "It's on screen.");
     },
     say: (text) => speak(text),
+    talk: (a) => showBubble(a),
     killSwitch: (on) => setKillSwitch(on),
     buddy: (b) => {
       if (!overlay) return;
-      let p;
-      if (b.x !== undefined) p = screen.screenToDipPoint({ x: b.x, y: b.y });
-      else if (lastBuddy) p = lastBuddy;
-      else { const c = screen.getCursorScreenPoint(); p = { x: c.x + 22, y: c.y + 22 }; }
-      lastBuddy = p;
-      const ob = toOverlay(p);
+      // Its own position only: a state change without a spot leaves it where it is.
+      const p = b.x !== undefined ? screen.screenToDipPoint({ x: b.x, y: b.y }) : lastBuddy || buddySpawn();
       let rect;
       if (b.rect) {
+        const d = screen.getDisplayNearestPoint(p).bounds;
         const a = screen.screenToDipPoint({ x: b.rect[0], y: b.rect[1] });
         const c = screen.screenToDipPoint({ x: b.rect[0] + b.rect[2], y: b.rect[1] + b.rect[3] });
-        rect = [a.x - ob.x, a.y - ob.y, c.x - a.x, c.y - a.y];
+        rect = [a.x - d.x, a.y - d.y, c.x - a.x, c.y - a.y];
       }
-      clearTimeout(hideOverlayTimer);
-      if (!overlay.isVisible()) overlay.showInactive();
-      send(overlay, "buddy", { x: p.x - ob.x, y: p.y - ob.y, state: b.state, label: b.label, rect });
+      moveBuddy(p, { state: b.state, rect });
       if (b.state === "acting" && b.x !== undefined) dodgeBar(p);
+    },
+    // Waits until the pointer has reached the spot, so the click lands as it arrives.
+    arrive: () => new Promise((r) => setTimeout(r, Math.max(0, buddyArrive - Date.now()))),
+    cursorFx: (kind) => { if (overlay && lastBuddy) send(overlay, "buddy-fx", kind); },
+    typing: (t) => {
+      if (!overlay) return;
+      if (!t) { send(overlay, "buddy-type-end"); return; }
+      if (!lastBuddy || !overlay.isVisible()) moveBuddy(buddySpawn(), { state: "acting" });
+      clearTimeout(hideOverlayTimer);
+      send(overlay, "buddy-type", { text: t.text, length: t.length, hidden: t.hidden, ms: t.ms });
     },
     confirm: (req) => showConfirm(req),
     record: (o) => record(o),
@@ -502,13 +602,14 @@ function onBusy(b) {
     answerOpen = false;
     clearTimeout(hideOverlayTimer);
     clearTimeout(hideBarTimer);
-    lastBuddy = null;
+    if (!overlay || !overlay.isVisible()) lastBuddy = null; // a new task starts from where the pointer still is
     return;
   }
   if (pendingConfirm) answerConfirm(false);
   if (voiceUi) hidePill(2500);
   listenForFollowUp();
-  hideOverlayTimer = setTimeout(() => { send(overlay, "overlay-hide"); setTimeout(() => overlay.hide(), 250); }, 1800);
+  if (bubbleWin && bubbleWin.isVisible()) setTimeout(() => buddyTalk(Date.now() < speakingUntil ? "talking" : "idle"), 60); // the buddy stays by the box
+  else hideOverlayTimer = setTimeout(hideBuddy, 1800);
   if (!bar.isFocused()) scheduleHideBar(voiceUi ? 400 : 7000);
   barAt = "top";
   setTimeout(() => { if (!agent.busy) placeBar(); }, 1200);
@@ -596,6 +697,11 @@ async function handleRun(text, source) {
     else notice("I'm still on the last task. Press Esc to stop it first.", "info");
     return;
   }
+  // A pick from what Jonathan just offered: "the second one", "ok, Let It Be" → "play let it be the beatles on spotify".
+  const picked = talkState && Date.now() - talkState.at < 15 * 60 * 1000 ? talk.pick(text, talkState, { spotify: hasSpotify(index.apps) }) : null;
+  if (picked) text = picked.text;
+  else talkState = null;
+  hideBubble();
   currentSource = source;
   currentText = text;
   provider.apiKey = getKey().key;
@@ -748,6 +854,15 @@ function ipc() {
   const fromCard = (e) => cardWin && e.sender === cardWin.webContents;
   h("card-resize", fromCard, (hgt) => { cardH = Math.max(90, Math.min(660, Math.round(Number(hgt) || 200))); if (cardWin.isVisible()) placeCard(); return true; });
   h("card-close", fromCard, () => { cardWin.hide(); return true; });
+  const fromBubble = (e) => bubbleWin && e.sender === bubbleWin.webContents;
+  h("bubble-resize", fromBubble, (hgt) => { bubbleH = Math.max(60, Math.min(540, Math.round(Number(hgt) || 150))); if (bubbleWin.isVisible()) placeBubble(); return true; });
+  h("bubble-close", fromBubble, () => { talkState = null; hideBubble(); return true; });
+  h("bubble-pick", fromBubble, (i) => {
+    const opt = talkState && talkState.options[Number(i)];
+    if (!opt) return false;
+    handleRun(talk.requestFor(opt, talkState.then, { spotify: hasSpotify(index.apps) }), "text");
+    return true;
+  });
   h("card-copy", fromCard, (t) => { clipboard.writeText(String(t || "").slice(0, 20000)); return true; });
   ipcMain.handle("recorder-done", (e, res) => {
     if (recordDone && e.sender === recordDone.win.webContents) recordDone.resolve(res && typeof res === "object" ? res : { ok: false, error: "No recording." });

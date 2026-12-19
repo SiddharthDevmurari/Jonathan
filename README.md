@@ -117,8 +117,14 @@ instead of many clicks guessed from screenshots. That's faster, and it gets it r
   ("Listening…", "“open gmail”", "Writing your plan: week 2 of 5", "Done"). The bar only appears when you type or must pick an option.
 - **Conversation:** after a spoken task, Jonathan listens 8 seconds for a follow-up ("keep scrolling", "now open the first one").
   No key needed. Say nothing and it stops. Turn off in Settings → Conversation.
-- **Cursor captions:** the buddy says what it's doing: "Clicking “Send”", "Typing: “When are you free…”". Never the text of a password field.
+- **Its own pointer, not yours:** like Skydive, Jonathan has his own orange pointer. It glides to what he clicks and dips with a ring as
+  the click lands. **Your mouse stays where you left it** (the click takes about 15 ms and your pointer comes straight back).
+  While he types, the pointer becomes a dot at the end of a caption of the words (never the text of a password field).
 - **Answers beside the window:** answer cards open next to the app they're about (right of Gmail, say), with Copy and ✕ (or Esc).
+- **Jonathan talks back:** ask for an opinion or a recommendation ("what do you think, which Beatles song should I listen to?",
+  "kya dekhu aaj?", "how are you?") and his pointer comes over by your mouse, opens a box beside it, and **says** a short answer, with
+  3–5 picks. Say "the second one", "ok, Let It Be" or click one: songs and videos play in the **Spotify app if it's installed,
+  else on YouTube**. Spoken for typed requests too (Settings → Speak replies).
 
 ## New abilities
 

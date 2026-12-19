@@ -55,6 +55,7 @@ public static class JonathanHand
     [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int attr, out int val, int size);
     [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
     [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll", SetLastError = true)] static extern uint SendInput(uint n, INPUT[] inputs, int size);
     [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
     [DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint flags);
@@ -870,34 +871,86 @@ public static class JonathanHand
         SetCursorPos(tx, ty);
     }
 
+    // An absolute pointer move as part of a SendInput batch (virtual desktop, exact pixel). Moves inside one
+    // batch are never interleaved with other input, so "move there, press, release, move back" can't land elsewhere.
+    static INPUT MoveTo(int x, int y)
+    {
+        int vx = GetSystemMetrics(76), vy = GetSystemMetrics(77), vw = Math.Max(1, GetSystemMetrics(78)), vh = Math.Max(1, GetSystemMetrics(79));
+        var i = Mouse(0x0001 | 0x2000 | 0x4000 | 0x8000, 0); // MOVE | MOVE_NOCOALESCE | VIRTUALDESK | ABSOLUTE
+        // Windows maps n back to (n * width) >> 16, so round up to land on exactly this pixel.
+        i.u.mi.dx = (int)Math.Ceiling((x - vx) * 65536.0 / vw);
+        i.u.mi.dy = (int)Math.Ceiling((y - vy) * 65536.0 / vh);
+        return i;
+    }
+
+    // Put the user's pointer back where it was. The batch move is exact to a pixel; this fixes any rounding,
+    // but only if the user hasn't moved the mouse in the meantime.
+    static void RestoreCursor(POINT home)
+    {
+        Thread.Sleep(8);
+        POINT now; GetCursorPos(out now);
+        if (Math.Abs(now.X - home.X) <= 2 && Math.Abs(now.Y - home.Y) <= 2 && (now.X != home.X || now.Y != home.Y)) SetCursorPos(home.X, home.Y);
+    }
+
+    // Clicks without taking the user's pointer: it jumps to the target, clicks and comes straight back
+    // (about 15 ms, so it isn't seen to move). Jonathan's own on-screen pointer shows where it acts.
+    // {"glide":true} moves the real pointer there visibly and leaves it, the old way.
     static Dictionary<string, object> Click(Dictionary<string, object> q)
     {
         int x = I(q, "x", 0), y = I(q, "y", 0), count = Math.Max(1, Math.Min(3, I(q, "count", 1)));
         string button = S(q, "button", "left");
-        MoveSmooth(x, y, I(q, "ms", 180));
-        Thread.Sleep(30);
         uint down = 0x2, up = 0x4;
         if (button == "right") { down = 0x8; up = 0x10; }
         else if (button == "middle") { down = 0x20; up = 0x40; }
+        if (B(q, "glide", false))
+        {
+            MoveSmooth(x, y, I(q, "ms", 180));
+            Thread.Sleep(30);
+            for (int i = 0; i < count; i++)
+            {
+                SendInputs(new List<INPUT> { Mouse(down, 0) });
+                Thread.Sleep(25);
+                SendInputs(new List<INPUT> { Mouse(up, 0) });
+                if (i + 1 < count) Thread.Sleep(60);
+            }
+            return new Dictionary<string, object>();
+        }
+        POINT home; GetCursorPos(out home);
+        SetCursorPos(x, y); // exact pixel; the press below lands here
+        var press = new List<INPUT>();
         for (int i = 0; i < count; i++)
         {
-            SendInputs(new List<INPUT> { Mouse(down, 0) });
-            Thread.Sleep(25);
-            SendInputs(new List<INPUT> { Mouse(up, 0) });
-            if (i + 1 < count) Thread.Sleep(60);
+            if (i > 0) press.Add(Mouse(up, 0));
+            press.Add(Mouse(down, 0));
         }
+        // Down now; up a moment later with the move home in the same batch (some apps ignore a zero-length press).
+        SendInputs(press);
+        Thread.Sleep(12);
+        SendInputs(new List<INPUT> { Mouse(up, 0), MoveTo(home.X, home.Y) });
+        RestoreCursor(home);
         return new Dictionary<string, object>();
     }
 
+    // Scrolls the window under (x, y) the same way: the wheel turns there and the pointer comes straight back.
     static Dictionary<string, object> Scroll(Dictionary<string, object> q)
     {
         int x = I(q, "x", -1), y = I(q, "y", -1);
-        if (x >= 0 && y >= 0) MoveSmooth(x, y, 120);
         int dy = I(q, "dy", 0), dx = I(q, "dx", 0); // in notches; positive dy = down
-        int n = Math.Abs(dy);
-        for (int i = 0; i < n; i++) { SendInputs(new List<INPUT> { Mouse(0x800, (uint)(dy > 0 ? -120 : 120)) }); Thread.Sleep(15); }
-        n = Math.Abs(dx);
-        for (int i = 0; i < n; i++) { SendInputs(new List<INPUT> { Mouse(0x1000, (uint)(dx > 0 ? 120 : -120)) }); Thread.Sleep(15); }
+        var wheel = new List<INPUT>();
+        for (int i = 0; i < Math.Min(30, Math.Abs(dy)); i++) wheel.Add(Mouse(0x800, (uint)(dy > 0 ? -120 : 120)));
+        for (int i = 0; i < Math.Min(30, Math.Abs(dx)); i++) wheel.Add(Mouse(0x1000, (uint)(dx > 0 ? 120 : -120)));
+        if (x < 0 || y < 0)
+        {
+            foreach (var w in wheel) { SendInputs(new List<INPUT> { w }); Thread.Sleep(15); }
+            return new Dictionary<string, object>();
+        }
+        POINT home; GetCursorPos(out home);
+        SetCursorPos(x, y);
+        var batch = new List<INPUT>();
+        batch.AddRange(wheel);
+        batch.Add(MoveTo(home.X, home.Y));
+        SendInputs(batch);
+        RestoreCursor(home);
         return new Dictionary<string, object>();
     }
 

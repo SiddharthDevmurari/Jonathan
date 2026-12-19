@@ -9,12 +9,23 @@
 </head>
 <body>
 <div class="target" id="target"></div>
-<div class="buddy" id="buddy">
-  <div class="ring r1"></div><div class="ring r2"></div>
+<!-- Jonathan's own pointer. Its tip is the point it acts on. -->
+<div class="agent" id="agent" aria-hidden="true">
+  <div class="ripple" id="ripple"></div>
   <div class="halo"></div>
-  <div class="core"><svg class="check" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-  <div class="label" id="label"></div>
+  <svg class="arrow" viewBox="0 0 24 28" width="24" height="28">
+    <defs>
+      <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#ff9029"/>
+        <stop offset="1" stop-color="#f2600c"/>
+      </linearGradient>
+    </defs>
+    <path d="M2 2 L2 21.6 L7 16.9 L10.6 24.7 L14.1 23.2 L10.5 15.5 L17.3 15.5 Z" fill="url(#fill)" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
+  </svg>
+  <svg class="check" viewBox="0 0 12 12"><path d="M2.5 6.2 5 8.5l4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 </div>
+<!-- While typing, the pointer becomes the dot at the end of what it types. -->
+<div class="caption" id="caption" aria-hidden="true"><span class="words" id="words"></span><i class="caret"></i></div>
 <script src="overlay.js"></script>
 </body>
 </html>

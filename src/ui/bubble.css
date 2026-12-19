@@ -1,0 +1,35 @@
+/* Jonathan talking: a speech box next to the cursor buddy. The corner nearest the buddy is squared off, like a speech tail. */
+body { padding: 6px; }
+.bubble { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 12px 12px 12px 14px; transform-origin: top left; animation: pop 0.24s var(--ease); }
+.bubble.tl { border-top-left-radius: 6px; }
+.bubble.tr { border-top-right-radius: 6px; transform-origin: top right; }
+.bubble.bl { border-bottom-left-radius: 6px; transform-origin: bottom left; }
+.bubble.br { border-bottom-right-radius: 6px; transform-origin: bottom right; }
+.bubble.out { opacity: 0; transform: scale(0.96); transition: opacity 0.15s, transform 0.15s; }
+@keyframes pop { from { opacity: 0; transform: scale(0.94); } }
+.h { display: flex; align-items: center; gap: 9px; }
+.h .orb { width: 22px; height: 22px; }
+#title { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--ink-3); letter-spacing: 0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.icon.x { width: 26px; height: 26px; }
+.say { margin: 8px 2px 0; font-family: var(--font-display); font-size: 15.5px; line-height: 1.45; color: var(--ink); user-select: text; }
+.say.streaming::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--green); animation: blink 0.9s var(--ease) infinite; }
+@keyframes blink { 50% { opacity: 0.2; } }
+.opts { display: grid; gap: 6px; margin-top: 10px; }
+.opts:empty { display: none; }
+.opt { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: 14px; padding: 8px 10px; font-size: 13.5px; color: var(--ink); opacity: 0; transform: translateY(4px);
+  transition: border-color 0.18s var(--ease), background 0.18s var(--ease), opacity 0.22s var(--ease), transform 0.22s var(--ease); }
+.opt.in { opacity: 1; transform: none; }
+.opt:hover { border-color: rgba(60, 207, 94, 0.55); background: var(--surface-3); }
+.opt:active { transform: scale(0.985); }
+.opt .n { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--surface-3); color: var(--ink-2); display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.opt .t { flex: 1; min-width: 0; }
+.opt .t small { color: var(--ink-3); font-size: 12px; }
+.opt .go { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-3); transition: background 0.18s, color 0.18s; }
+.opt:hover .go { background: var(--green); color: var(--green-ink); }
+.opt:hover .n { background: var(--green); color: var(--green-ink); }
+.hint { margin: 9px 2px 0; font-size: 12px; color: var(--ink-3); }
+.hint:empty { display: none; }
+.hint b { color: var(--ink-2); font-weight: 600; }

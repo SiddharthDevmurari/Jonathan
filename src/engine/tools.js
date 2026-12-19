@@ -175,6 +175,25 @@ const TOOLS = [
     parameters: { type: "object", properties: { title: { type: "string" }, text: { type: "string" } }, required: ["title", "text"] },
   },
   {
+    name: "talk",
+    description:
+      "Talk to the user like a friend: one or two short, natural spoken sentences in a box next to the cursor (Jonathan also says them aloud). " +
+      "Use it for chat, opinions and recommendations: 'what Beatles song should I listen to?', 'kya dekhu aaj?', 'how are you?'. " +
+      "For recommendations give 3 to 5 options, each short and specific, e.g. 'Here Comes the Sun — The Beatles'. The user picks one by voice " +
+      "or click. then = what picking does: play (songs, music, videos), open (apps, sites), search (places, things), none. " +
+      "This ends the task: don't open or play anything yet, wait for the user's pick. Not for long answers (show_answer) or progress (say).",
+    parameters: {
+      type: "object",
+      properties: {
+        say: { type: "string", description: "What Jonathan says, 1-2 short sentences, in the user's language." },
+        title: { type: "string", description: "A few words for the box, e.g. 'Beatles picks'." },
+        options: { type: "array", items: { type: "string" } },
+        then: { type: "string", enum: ["play", "open", "search", "none"], description: "What picking an option does. play whenever the options are songs, music or videos (the pick then plays); none only for plain chat without options." },
+      },
+      required: ["say", "then"],
+    },
+  },
+  {
     name: "send_email",
     description:
       "Send the Gmail draft that is open on screen, ONLY when the user asked to send (not for 'draft'). First check on the screenshot that To, " +
@@ -329,6 +348,18 @@ function validate(name, raw, obs) {
       a.title = String(a.title || "").trim().slice(0, 80);
       a.text = String(a.text || "").trim().slice(0, 3000);
       if (!a.text) err = "show_answer needs text.";
+      break;
+    case "talk":
+      a.say = String(a.say || "").replace(/\s+/g, " ").trim().slice(0, 300);
+      a.title = String(a.title || "").trim().slice(0, 60);
+      a.options = [...new Set((Array.isArray(a.options) ? a.options : []).map((o) => String(o || "").replace(/\s+/g, " ").trim().slice(0, 90)).filter(Boolean))].slice(0, 6);
+      if (!a.options.length) delete a.options;
+      if (!["play", "open", "search"].includes(a.then)) {
+        // Not set (or "none"): picks that are songs, music or videos are played; anything else is just talked about.
+        const about = [a.say, a.title, ...(a.options || [])].join(" ");
+        a.then = a.options && /\b(songs?|music|listen\w*|tracks?|albums?|playlists?|gaan[ae]|geet|videos?|watch|hear|sun(o|na|ne))\b/i.test(about) ? "play" : "none";
+      }
+      if (!a.say) err = "talk needs what to say.";
       break;
     case "compose_email": {
       const EMAIL = /^[^\s@<>,;]+@[^\s@<>,;]+\.[a-z]{2,}$/i;
