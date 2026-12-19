@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'">
+<title>Jonathan: confirm</title>
+<link rel="stylesheet" href="theme.css">
+<link rel="stylesheet" href="confirm.css">
+</head>
+<body>
+<div class="card" id="card">
+  <div class="k"><svg class="count" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="#2e3127" stroke-width="2.5"/><circle id="arc" cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="50.3" stroke-dashoffset="0" transform="rotate(-90 10 10)"/></svg><span id="kind"></span></div>
+  <div class="what" id="what"></div>
+  <div class="why" id="why"></div>
+  <div class="btns"><button class="btn" id="yes"></button><button class="btn" id="no">Cancel</button><span class="voice" id="voice"></span></div>
+</div>
+<script src="confirm.js"></script>
+</body>
+</html>

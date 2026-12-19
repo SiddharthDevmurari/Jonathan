@@ -1,0 +1,11 @@
+/* Top-centre status pill (like Skydive's "Listening" pill): orb + one line. Click-through. */
+html, body { height: 100%; }
+body { display: flex; justify-content: center; align-items: flex-start; padding-top: 6px; }
+.pill { display: inline-flex; align-items: center; gap: 11px; max-width: 470px; height: 42px; padding: 0 18px 0 8px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+  opacity: 0; transform: translateY(-8px) scale(0.98); transition: opacity 0.22s var(--ease), transform 0.22s var(--ease); }
+.pill.show { opacity: 1; transform: none; }
+#text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; color: var(--ink); font-weight: 500; }
+.pill.wait, .pill.ask { border-color: rgba(242, 196, 24, 0.4); }
+.pill.error { border-color: rgba(239, 84, 68, 0.4); }
+.rec { flex: none; color: var(--red); font-weight: 700; font-size: 11.5px; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }

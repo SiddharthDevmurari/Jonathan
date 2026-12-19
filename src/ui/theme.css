@@ -1,0 +1,79 @@
+/* Jonathan design tokens. Skydive-like: soft depth, big radii, one living orb. Palette: black / green / yellow / red.
+   Rules (ui-ux-pro-max): text contrast ≥ 4.5:1, visible keyboard focus, one animated element per view,
+   150–300 ms transitions, prefers-reduced-motion respected, SVG icons with labels. */
+:root {
+  --bg: #0b0c09;
+  --glass: rgba(18, 19, 15, 0.94);
+  --glass-2: rgba(30, 32, 25, 0.96);
+  --surface: #14150f;
+  --surface-2: #1d1f18;
+  --surface-3: #282b22;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-2: rgba(255, 255, 255, 0.14);
+  --ink: #f4f3ea;      /* 16.9:1 on --bg */
+  --ink-2: #b9bbad;    /* 9.6:1 */
+  --ink-3: #8a8d7e;    /* 5.4:1 */
+  --green: #3ccf5e;
+  --green-2: #1f8f3a;
+  --green-ink: #06130a;
+  --yellow: #f2c418;
+  --yellow-ink: #1c1600;
+  --red: #ef5444;
+  --red-ink: #ffffff;
+  --radius: 20px;
+  --shadow: 0 18px 48px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; background: transparent; font-family: var(--font); color: var(--ink); font-size: 13.5px;
+  -webkit-font-smoothing: antialiased; user-select: none; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select { font: inherit; color: inherit; }
+::selection { background: var(--green); color: var(--green-ink); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* The orb: Jonathan's logo in a dark circle. Its ring shows the state:
+   green rings = listening, spinning arc = thinking/working, yellow = waiting for you, red = error. */
+.orb { --ring: transparent; position: relative; width: 28px; height: 28px; border-radius: 50%; flex: none;
+  background: #0d0d0b url("../../assets/logo-128.png") center / 70% no-repeat;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.orb::before, .orb::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; border: 2px solid transparent; pointer-events: none; }
+.orb.listening, .is-listening .orb { --ring: var(--green); }
+.orb.listening::before, .is-listening .orb::before { border-color: var(--green); animation: ring 1.4s var(--ease) infinite; }
+.orb.listening::after, .is-listening .orb::after { border-color: var(--green); animation: ring 1.4s var(--ease) 0.7s infinite; }
+.orb.thinking::after, .is-thinking .orb::after,
+.orb.working::after, .is-working .orb::after { border-color: var(--green) transparent transparent transparent; animation: spin 0.9s linear infinite; }
+.orb.wait::after, .orb.ask::after, .is-wait .orb::after { border-color: var(--yellow); animation: pulse-ring 1.2s var(--ease) infinite; }
+.orb.error::after, .is-error .orb::after { border-color: var(--red); }
+.orb.done::after, .is-done .orb::after { border-color: rgba(60, 207, 94, 0.6); }
+@keyframes ring { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes pulse-ring { 50% { opacity: 0.35; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Buttons */
+.icon { width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--ink-2);
+  display: grid; place-items: center; flex: none; transition: background 0.18s var(--ease), color 0.18s var(--ease); }
+.icon:hover { background: var(--surface-3); color: var(--ink); }
+.chip { font-size: 11.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: transparent; color: var(--ink-2); white-space: nowrap; transition: border-color 0.18s, color 0.18s; }
+.chip:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.28); }
+.chip.careful { color: var(--ink); }
+.chip.handsfree { color: var(--green); border-color: rgba(60, 207, 94, 0.45); }
+.chip.everything, .chip.dry { color: var(--yellow); border-color: rgba(242, 196, 24, 0.45); }
+.btn { color: var(--ink); border: 1px solid var(--line-2); background: var(--surface-2); border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 500;
+  transition: background 0.18s var(--ease), border-color 0.18s var(--ease), transform 0.12s; }
+.btn:hover { border-color: rgba(255, 255, 255, 0.3); }
+.btn:active { transform: scale(0.97); }
+.btn.go { background: var(--green); border-color: var(--green); color: var(--green-ink); font-weight: 650; }
+.btn.warn { background: var(--yellow); border-color: var(--yellow); color: var(--yellow-ink); font-weight: 650; }
+.btn.danger { background: var(--red); border-color: var(--red); color: var(--red-ink); font-weight: 650; }
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

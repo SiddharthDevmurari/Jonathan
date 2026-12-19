@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Jonathan: UI mockup</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root {
+    --ink: #e9f1ff; --ink-2: #9fb0c8; --ink-3: #66768f;
+    --glass: rgba(14, 20, 32, 0.78); --glass-2: rgba(24, 32, 48, 0.9); --line: rgba(160, 190, 255, 0.14);
+    --cyan: #3fd8ff; --cyan-2: #7be7ff; --amber: #ffb547; --red: #ff6b6b; --green: #4fe3a1;
+    --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font); color: var(--ink); background: #0a0e16; }
+  h1, h2, h3 { margin: 0; font-weight: 600; }
+  .page { max-width: 1280px; margin: 0 auto; padding: 28px 24px 64px; }
+  .intro { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 18px; }
+  .intro h1 { font-size: 26px; letter-spacing: -0.01em; }
+  .intro p { margin: 6px 0 0; color: var(--ink-2); font-size: 14px; max-width: 760px; line-height: 1.5; }
+  .ctrl { display: flex; gap: 8px; flex-wrap: wrap; }
+  button.pill { font: inherit; font-size: 13px; color: var(--ink); background: #18223a; border: 1px solid var(--line);
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+  button.pill:hover { border-color: var(--cyan); }
+  button.pill.primary { background: linear-gradient(135deg, #1aa6d6, #2b6ff0); border: 0; }
+
+  /* ---------- fake desktop ---------- */
+  .desk { position: relative; height: 720px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line);
+    background: radial-gradient(1200px 600px at 20% 10%, #2a3d6b 0%, transparent 60%),
+                radial-gradient(900px 500px at 90% 90%, #4b2a5e 0%, transparent 60%), #141a2a; }
+  .app { position: absolute; left: 140px; top: 60px; width: 860px; height: 560px; background: #f0f2f5; border-radius: 10px;
+    box-shadow: 0 20px 60px rgba(0,0,0,.45); overflow: hidden; color: #111b21; display: flex; flex-direction: column; }
+  .app .titlebar { height: 34px; background: #fff; display: flex; align-items: center; padding: 0 12px; font-size: 12px; gap: 8px; border-bottom: 1px solid #e3e6ea; }
+  .app .titlebar .dot { width: 14px; height: 14px; border-radius: 4px; background: #25d366; }
+  .app .titlebar .sp { flex: 1; }
+  .app .titlebar span.w { width: 34px; text-align: center; color: #667; }
+  .wa { flex: 1; display: flex; }
+  .wa .side { width: 300px; background: #fff; border-right: 1px solid #e3e6ea; }
+  .wa .search { margin: 10px; background: #f0f2f5; border-radius: 8px; padding: 8px 12px; font-size: 13px; color: #667781; position: relative; }
+  .wa .chat { display: flex; gap: 10px; padding: 10px 14px; align-items: center; font-size: 14px; position: relative; }
+  .wa .chat.sel { background: #f0f2f5; }
+  .wa .av { width: 40px; height: 40px; border-radius: 50%; background: #cfd8dc; display: grid; place-items: center; font-weight: 600; color: #455a64; }
+  .wa .chat small { display: block; color: #667781; font-size: 12px; }
+  .wa .main { flex: 1; display: flex; flex-direction: column; background: #efeae2; }
+  .wa .head { height: 54px; background: #f0f2f5; display: flex; align-items: center; gap: 10px; padding: 0 14px; font-weight: 600; font-size: 14px; }
+  .wa .msgs { flex: 1; }
+  .wa .compose { height: 58px; background: #f0f2f5; display: flex; align-items: center; padding: 0 14px; gap: 10px; }
+  .wa .box { flex: 1; background: #fff; border-radius: 8px; padding: 10px 12px; font-size: 14px; color: #667781; position: relative; }
+  .wa .box.typed { color: #111b21; }
+  .wa .send { width: 36px; height: 36px; border-radius: 50%; background: #00a884; display: grid; place-items: center; color: #fff; font-size: 15px; position: relative; }
+  .taskbar { position: absolute; left: 0; right: 0; bottom: 0; height: 48px; background: rgba(20, 24, 34, .86);
+    backdrop-filter: blur(20px); display: flex; justify-content: center; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.06); }
+  .taskbar .tsearch { width: 220px; height: 32px; border-radius: 16px; background: rgba(255,255,255,.08); font-size: 12px; color: #aab;
+    display: flex; align-items: center; padding: 0 12px; gap: 8px; }
+  .taskbar .ic { width: 32px; height: 32px; border-radius: 6px; background: rgba(255,255,255,.08); }
+  .taskbar .tray { position: absolute; right: 14px; display: flex; align-items: center; gap: 10px; font-size: 11px; color: #ccd; }
+  .tray-j { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; background: #0f1a2c; border: 1px solid var(--cyan); box-shadow: 0 0 10px rgba(63,216,255,.5); font-weight: 700; font-size: 12px; color: var(--cyan); cursor: pointer; }
+
+  /* highlight on the target the agent is about to act on */
+  .hl { position: absolute; inset: -4px; border: 2px solid var(--cyan); border-radius: 10px; box-shadow: 0 0 0 4px rgba(63,216,255,.18), 0 0 24px rgba(63,216,255,.45);
+    opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .hl.on { opacity: 1; }
+  .hl.amber { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255,181,71,.2), 0 0 24px rgba(255,181,71,.5); }
+
+  /* ---------- floating bar ---------- */
+  .bar { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); width: 620px; z-index: 30;
+    background: var(--glass); backdrop-filter: blur(22px) saturate(1.4); border: 1px solid var(--line); border-radius: 18px;
+    box-shadow: 0 24px 70px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.05); }
+  .bar .row { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; }
+  .logo { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; color: #06121e;
+    background: conic-gradient(from 200deg, var(--cyan), #6b8cff, var(--cyan)); box-shadow: 0 0 18px rgba(63,216,255,.45); }
+  .bar input { flex: 1; background: transparent; border: 0; outline: 0; color: var(--ink); font: inherit; font-size: 15px; }
+  .bar input::placeholder { color: var(--ink-3); }
+  .chip { font-size: 11px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; cursor: pointer; }
+  .chip.hf { color: var(--green); border-color: rgba(79,227,161,.35); }
+  .chip.dry { color: var(--amber); border-color: rgba(255,181,71,.35); }
+  .mic { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+    background: #1d2a44; color: var(--ink); font-size: 16px; position: relative; }
+  .mic.live { background: var(--cyan); color: #04121c; box-shadow: 0 0 0 6px rgba(63,216,255,.18); }
+  .stop { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(255,107,107,.4); background: transparent; color: var(--red); cursor: pointer; font-size: 12px; }
+  .bar .status { padding: 0 16px 10px 54px; font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; min-height: 20px; }
+  .bar .status b { color: var(--cyan-2); font-weight: 600; }
+  .wave { display: inline-flex; gap: 2px; align-items: center; height: 14px; }
+  .wave i { width: 3px; background: var(--cyan); border-radius: 2px; animation: wv 0.9s ease-in-out infinite; }
+  .wave i:nth-child(2) { animation-delay: .1s } .wave i:nth-child(3) { animation-delay: .2s } .wave i:nth-child(4) { animation-delay: .3s } .wave i:nth-child(5) { animation-delay: .4s }
+  @keyframes wv { 0%,100% { height: 3px } 50% { height: 14px } }
+  .steps { border-top: 1px solid var(--line); padding: 8px 14px 12px 54px; display: grid; gap: 6px; font-size: 13px; }
+  .step { display: flex; align-items: center; gap: 10px; color: var(--ink-2); }
+  .step .s { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--ink-3); flex: none; display: grid; place-items: center; font-size: 10px; }
+  .step.done { color: var(--ink); } .step.done .s { border-color: var(--green); background: var(--green); color: #04121c; }
+  .step.now { color: var(--ink); } .step.now .s { border-color: var(--cyan); border-top-color: transparent; animation: spin .8s linear infinite; }
+  .step.wait .s { border-color: var(--amber); background: var(--amber); }
+  .step .t { margin-left: auto; font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  @keyframes spin { to { transform: rotate(360deg) } }
+
+  /* ---------- cursor buddy ---------- */
+  .buddy { position: absolute; z-index: 40; left: 0; top: 0; transition: transform .55s cubic-bezier(.22,.9,.3,1); pointer-events: none; }
+  .buddy .core { width: 22px; height: 22px; border-radius: 50%; position: relative;
+    background: radial-gradient(circle at 35% 30%, #fff, var(--cyan-2) 30%, var(--cyan) 60%, #1677c9);
+    box-shadow: 0 0 14px var(--cyan), 0 0 34px rgba(63,216,255,.55); transform: translate(-50%, -50%); }
+  .buddy .ring { position: absolute; left: 0; top: 0; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--cyan);
+    transform: translate(-50%, -50%); opacity: 0; }
+  .buddy.listening .ring { animation: ring 1.4s ease-out infinite; } .buddy.listening .ring.r2 { animation-delay: .45s }
+  @keyframes ring { 0% { opacity: .9; width: 22px; height: 22px } 100% { opacity: 0; width: 70px; height: 70px } }
+  .buddy.thinking .core { animation: think 1.1s ease-in-out infinite; }
+  @keyframes think { 50% { filter: hue-rotate(60deg) brightness(1.3); transform: translate(-50%,-50%) scale(1.15) } }
+  .buddy.waiting .core { background: radial-gradient(circle at 35% 30%, #fff, #ffd28a 30%, var(--amber) 60%, #c47a12); box-shadow: 0 0 14px var(--amber), 0 0 34px rgba(255,181,71,.55); animation: think 1.4s ease-in-out infinite; }
+  .buddy.done .core { background: radial-gradient(circle at 35% 30%, #fff, #a5f5cf 30%, var(--green) 60%, #18925c); box-shadow: 0 0 14px var(--green), 0 0 34px rgba(79,227,161,.5); }
+  .buddy.error .core { background: radial-gradient(circle at 35% 30%, #fff, #ffb3b3 30%, var(--red) 60%, #a02a2a); box-shadow: 0 0 14px var(--red); animation: shake .4s; }
+  @keyframes shake { 25% { margin-left: -5px } 75% { margin-left: 5px } }
+  .buddy .bubble { position: absolute; left: 18px; top: 10px; white-space: nowrap; font-size: 12px; padding: 5px 10px; border-radius: 10px 10px 10px 3px;
+    background: var(--glass-2); border: 1px solid var(--line); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+  .buddy .bubble:empty { display: none; }
+
+  /* ---------- confirmation pill ---------- */
+  .confirm { position: absolute; z-index: 45; width: 340px; background: var(--glass-2); backdrop-filter: blur(20px); border: 1px solid rgba(255,181,71,.45);
+    border-radius: 16px; padding: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.55), 0 0 0 4px rgba(255,181,71,.08);
+    opacity: 0; transform: translateY(8px) scale(.98); transition: .25s; pointer-events: none; }
+  .confirm.on { opacity: 1; transform: none; pointer-events: auto; }
+  .confirm .k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); display: flex; align-items: center; gap: 8px; }
+  .confirm h3 { font-size: 15px; margin: 8px 0 4px; line-height: 1.35; }
+  .confirm .q { font-family: Consolas, monospace; background: rgba(255,255,255,.06); padding: 2px 6px; border-radius: 6px; }
+  .confirm .meta { font-size: 12px; color: var(--ink-2); }
+  .confirm .btns { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+  .confirm .btns button { font: inherit; font-size: 13px; border-radius: 10px; padding: 8px 14px; cursor: pointer; border: 1px solid var(--line); background: #1d2840; color: var(--ink); }
+  .confirm .btns .yes { background: var(--amber); color: #1d1300; border: 0; font-weight: 600; }
+  .confirm .voice { margin-left: auto; font-size: 11px; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+  .count { width: 22px; height: 22px; }
+  .confirm.hand { border-color: rgba(255,107,107,.5); }
+  .confirm.hand .k { color: var(--red); }
+  .confirm.hand .yes { background: var(--red); color: #fff; }
+
+  /* ---------- gallery ---------- */
+  .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 26px; }
+  .card { background: #101726; border: 1px solid var(--line); border-radius: 14px; padding: 16px; position: relative; }
+  .card h3 { font-size: 14px; margin-bottom: 4px; } .card p { font-size: 12.5px; color: var(--ink-2); margin: 0 0 12px; line-height: 1.45; }
+  .stage { height: 120px; border-radius: 10px; background: radial-gradient(400px 200px at 30% 20%, #23365f, #121a2b); position: relative; overflow: hidden; }
+  .stage .buddy { transition: none; }
+  .states { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+  .states .stage { height: 120px; border-radius: 0; } .states .stage:first-child { border-radius: 10px 0 0 10px } .states .stage:last-child { border-radius: 0 10px 10px 0 }
+  .lbl { position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-2); }
+  .menu { width: 230px; background: var(--glass-2); border: 1px solid var(--line); border-radius: 12px; padding: 6px; font-size: 13px; }
+  .menu div { padding: 7px 10px; border-radius: 7px; display: flex; justify-content: space-between; color: var(--ink); }
+  .menu div:hover { background: rgba(255,255,255,.06); } .menu div span { color: var(--ink-3); font-size: 11px; }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
+  .toast { background: var(--glass-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 13px; display: flex; gap: 10px; align-items: flex-start; }
+  .toast + .toast { margin-top: 8px; }
+  .toast .d { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex: none; }
+  .set { font-size: 13px; display: grid; gap: 10px; }
+  .set .r { display: flex; justify-content: space-between; align-items: center; }
+  .seg { display: flex; background: #0c1220; border: 1px solid var(--line); border-radius: 9px; padding: 2px; }
+  .seg span { padding: 4px 9px; border-radius: 7px; font-size: 12px; color: var(--ink-2); } .seg span.on { background: #23324f; color: var(--ink); }
+  .tog { width: 34px; height: 19px; border-radius: 10px; background: var(--cyan); position: relative; } .tog::after { content: ""; position: absolute; right: 2px; top: 2px; width: 15px; height: 15px; border-radius: 50%; background: #fff; }
+  .tog.off { background: #2a3550; } .tog.off::after { right: auto; left: 2px; }
+  .note { margin-top: 22px; font-size: 13px; color: var(--ink-2); line-height: 1.6; background: #0f1524; border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px; }
+  .note b { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="intro">
+    <div>
+      <h1>Jonathan: UI mockup</h1>
+      <p>Press <b>Play demo</b> to watch one task, <i>"WhatsApp kholo aur Rahul ko hi bhejo"</i>: the bar hears you, the buddy flies to
+        each target, steps tick off, and Jonathan asks before sending. Below are all the pieces one by one.</p>
+    </div>
+    <div class="ctrl">
+      <button class="pill primary" id="play">▶ Play demo</button>
+      <button class="pill" id="handBtn">Show "needs a hand" confirm</button>
+      <button class="pill" id="reset">Reset</button>
+    </div>
+  </div>
+
+  <!-- ================= live desktop ================= -->
+  <div class="desk" id="desk">
+    <div class="app" id="app" style="opacity:.0; transition:opacity .4s">
+      <div class="titlebar"><div class="dot"></div>WhatsApp<div class="sp"></div><span class="w">—</span><span class="w">▢</span><span class="w">✕</span></div>
+      <div class="wa">
+        <div class="side">
+          <div class="search" id="waSearch">Search or start a new chat<div class="hl" id="hlSearch"></div></div>
+          <div class="chat" id="chatRahul"><div class="av">R</div><div>Rahul Sharma<small>Kal milte hain 👍</small></div><div class="hl" id="hlRahul"></div></div>
+          <div class="chat"><div class="av">M</div><div>Mummy<small>Khana kha liya?</small></div></div>
+          <div class="chat"><div class="av">C</div><div>College Group<small>Priya: notes bhejo</small></div></div>
+          <div class="chat"><div class="av">R</div><div>Rahul Verma (Gym)<small>6 baje</small></div></div>
+        </div>
+        <div class="main">
+          <div class="head" id="waHead">&nbsp;</div>
+          <div class="msgs"></div>
+          <div class="compose">
+            <div class="box" id="waBox">Type a message<div class="hl" id="hlBox"></div></div>
+            <div class="send" id="waSend">➤<div class="hl amber" id="hlSend"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- floating bar -->
+    <div class="bar" id="bar">
+      <div class="row">
+        <div class="logo">J</div>
+        <input id="ask" placeholder="Ask Jonathan… (Alt+J)  ·  hold Alt+K to talk" />
+        <span class="chip" id="modeChip" title="Click to switch">Careful</span>
+        <button class="mic" id="mic" title="Talk (Alt+K)">🎙</button>
+        <button class="stop" title="Stop (Esc)">■</button>
+      </div>
+      <div class="status" id="status">Ready. Say or type anything, in English, Hindi or Hinglish.</div>
+      <div class="steps" id="steps" style="display:none"></div>
+    </div>
+
+    <!-- confirmation -->
+    <div class="confirm" id="confirm" style="left:470px; top:440px">
+      <div class="k"><svg class="count" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" fill="none" stroke="rgba(255,255,255,.12)" stroke-width="3"/><circle id="countArc" cx="18" cy="18" r="15" fill="none" stroke="#ffb547" stroke-width="3" stroke-dasharray="94.2" stroke-dashoffset="0" transform="rotate(-90 18 18)" stroke-linecap="round"/></svg><span id="ck">Send message · asks first</span></div>
+      <h3 id="ch">Send <span class="q">hi</span> to <b>Rahul Sharma</b>?</h3>
+      <div class="meta" id="cm">WhatsApp · chat title checked: "Rahul Sharma" ✓</div>
+      <div class="btns"><button class="yes" id="cyes">Send</button><button id="cno">Cancel</button>
+        <div class="voice" id="cv">🎙 say <b>"haan"</b> or <b>"nahi"</b></div></div>
+    </div>
+
+    <!-- buddy -->
+    <div class="buddy" id="buddy" style="transform: translate(1120px, 640px)"><div class="ring"></div><div class="ring r2"></div><div class="core"></div><div class="bubble" id="bubble"></div></div>
+
+    <div class="taskbar">
+      <div class="ic"></div>
+      <div class="tsearch" id="tsearch">🔍 <span id="tsText">Search</span><div class="hl" id="hlTask"></div></div>
+      <div class="ic"></div><div class="ic"></div><div class="ic"></div><div class="ic"></div>
+      <div class="tray"><div class="tray-j" title="Jonathan">J</div><span>ENG<br>IN</span><span>10:42<br>18-12-2026</span></div>
+    </div>
+  </div>
+
+  <!-- ================= gallery ================= -->
+  <div class="gal">
+    <div class="card" style="grid-column: span 3">
+      <h3>The buddy: 7 states</h3>
+      <p>An always-on-top glowing orb that never takes your clicks. It follows your cursor when idle and flies to the target before every action, with a short label. Screenshots never include it.</p>
+      <div class="states" id="states"></div>
+    </div>
+
+    <div class="card">
+      <h3>Confirmation: voice OK</h3>
+      <p>Appears <b>next to the target</b>. Never steals focus. Approve by click or voice. Auto-cancels after 30 s. It checks <b>who</b> the message goes to.</p>
+      <div class="confirm on" style="position:relative; width:auto; pointer-events:none">
+        <div class="k">● Send message · asks first</div>
+        <h3>Send <span class="q">hi</span> to <b>Rahul Sharma</b>?</h3>
+        <div class="meta">WhatsApp · chat title checked ✓</div>
+        <div class="btns"><button class="yes">Send</button><button>Cancel</button><div class="voice">🎙 "haan" / "nahi"</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Confirmation: needs a hand</h3>
+      <p>For payments, deletes, terminal commands and installs, voice alone can't approve (a video playing could say "yes"). Click only.</p>
+      <div class="confirm hand on" style="position:relative; width:auto; pointer-events:none">
+        <div class="k">● Delete · click to approve</div>
+        <h3>Delete <b>3 files</b> from Downloads?</h3>
+        <div class="meta">File Explorer · moves them to the Recycle Bin</div>
+        <div class="btns"><button class="yes">Delete</button><button>Cancel</button><div class="voice">🖱 click needed</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Status toasts (it always tells you why)</h3>
+      <p>No silent failures: what it heard, what it did, and why it stopped.</p>
+      <div class="toast"><div class="d" style="background:var(--cyan)"></div><div><b>Heard:</b> "MyASUS kholo"<br><span style="color:var(--ink-2)">Opening MyASUS…</span></div></div>
+      <div class="toast"><div class="d" style="background:var(--amber)"></div><div><b>Spotify isn't installed</b><br><span style="color:var(--ink-2)">Opened open.spotify.com instead</span></div></div>
+      <div class="toast"><div class="d" style="background:var(--red)"></div><div><b>Paused: you moved the mouse</b><br><span style="color:var(--ink-2)">Say "continue" to resume</span></div></div>
+    </div>
+
+    <div class="card">
+      <h3>Tray menu</h3>
+      <p>The J icon in the system tray, next to the clock.</p>
+      <div class="menu">
+        <div>Ask Jonathan <span>Alt+J</span></div>
+        <div>Talk <span>Alt+K</span></div>
+        <div>Stop <span>Esc</span></div>
+        <hr>
+        <div>Mode: Careful ▸</div>
+        <div>Dry run (practice) <span>off</span></div>
+        <div>Activity &amp; logs</div>
+        <div>Settings</div>
+        <hr>
+        <div>Quit</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Settings (inside the bar)</h3>
+      <p>Small and plain. Safety floor can't be switched off.</p>
+      <div class="set">
+        <div class="r">Ask before <div class="seg"><span class="on">Risky only</span><span>Everything</span></div></div>
+        <div class="r">Hands-free <div class="tog off"></div></div>
+        <div class="r">Spoken replies <div class="tog"></div></div>
+        <div class="r">Reply language <div class="seg"><span class="on">Auto</span><span>Hinglish</span><span>English</span></div></div>
+        <div class="r">Model <span style="color:var(--ink-2)">Gemini 3.1 Flash Lite (free) ▾</span></div>
+        <div class="r">Key <span style="color:var(--green)">from GEMINI_API_KEY ✓</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Unknown app → Windows search</h3>
+      <p>When an app isn't in its index, the buddy flies to the taskbar search, types the name, <b>reads the top result</b>, and opens it only if it matches.</p>
+      <div class="stage" style="height:150px">
+        <div style="position:absolute; left:20px; right:20px; bottom:14px; height:30px; border-radius:15px; background:rgba(255,255,255,.08); font-size:12px; display:flex; align-items:center; padding:0 12px; color:#dde; box-shadow:0 0 0 2px var(--cyan), 0 0 20px rgba(63,216,255,.4)">🔍 armoury crate</div>
+        <div style="position:absolute; left:20px; right:20px; top:14px; height:62px; border-radius:10px; background:rgba(20,26,40,.9); border:1px solid var(--line); font-size:12px; padding:8px 12px;">
+          <div style="color:var(--ink-3); font-size:11px">Best match</div><div style="margin-top:4px">🟥 <b>Armoury Crate</b> · App <span style="color:var(--green); margin-left:8px">✓ matches → Enter</span></div></div>
+        <div class="buddy acting" style="transform:translate(250px, 120px)"><div class="core"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>Look and feel:</b> dark glass, cyan glow for "working", amber for "needs your OK", red for "stopped or risky", green for "done".
+    Native Windows font (Segoe UI Variable). The bar lives at the top centre and collapses to one line when idle.
+    The buddy, bar and confirmations are <b>hidden from screenshots</b> so the AI never sees them. Everything here is just a mockup; tell me what to change.
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const buddy = $("buddy"), bubble = $("bubble"), statusEl = $("status"), stepsEl = $("steps");
+let run = 0;
+
+function setBuddy(state, x, y, label = "") {
+  buddy.className = "buddy " + state;
+  if (x !== undefined) buddy.style.transform = `translate(${x}px, ${y}px)`;
+  bubble.textContent = label;
+}
+function center(el) {
+  const d = $("desk").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return [r.left - d.left + r.width / 2, r.top - d.top + r.height / 2];
+}
+function hl(id, on) { $(id).classList.toggle("on", on); }
+const STEPS = ["Open WhatsApp", "Find chat “Rahul”", "Type “hi”", "Send (asks you first)"];
+function renderSteps(active, wait) {
+  stepsEl.style.display = "grid";
+  stepsEl.innerHTML = STEPS.map((s, i) => {
+    const cls = i < active ? "done" : i === active ? (wait ? "wait" : "now") : "";
+    return `<div class="step ${cls}"><div class="s">${i < active ? "✓" : ""}</div>${s}<span class="t">${i < active ? (0.4 + i * 0.7).toFixed(1) + " s" : ""}</span></div>`;
+  }).join("");
+}
+function reset() {
+  run++;
+  $("app").style.opacity = 0; $("waHead").innerHTML = "&nbsp;"; $("chatRahul").classList.remove("sel");
+  $("waBox").textContent = "Type a message"; $("waBox").className = "box"; $("waBox").appendChild(Object.assign(document.createElement("div"), { className: "hl", id: "hlBox" }));
+  $("tsText").textContent = "Search"; $("confirm").classList.remove("on", "hand"); $("mic").classList.remove("live");
+  ["hlSearch", "hlRahul", "hlSend", "hlTask"].forEach((h) => hl(h, false));
+  statusEl.innerHTML = "Ready. Say or type anything, in English, Hindi or Hinglish."; stepsEl.style.display = "none"; $("ask").value = "";
+  setBuddy("", 1120, 640);
+}
+async function play() {
+  reset(); const me = run; const ok = () => me === run;
+  const [bx, by] = center($("mic"));
+  setBuddy("listening", bx, by + 34, ""); $("mic").classList.add("live");
+  statusEl.innerHTML = `<span class="wave"><i></i><i></i><i></i><i></i><i></i></span> Listening…`;
+  await sleep(1600); if (!ok()) return;
+  $("mic").classList.remove("live");
+  statusEl.innerHTML = `Heard: <b>“WhatsApp kholo aur Rahul ko hi bhejo”</b>`;
+  setBuddy("thinking", bx, by + 34, "Samajh raha hoon…"); await sleep(900); if (!ok()) return;
+  renderSteps(0);
+  const [tx, ty] = center($("tsearch"));
+  setBuddy("acting", tx, ty, "WhatsApp isn't open: opening it"); hl("hlTask", true);
+  await sleep(700); $("tsText").textContent = "whatsapp"; await sleep(500); hl("hlTask", false);
+  $("app").style.opacity = 1; await sleep(500); if (!ok()) return;
+  renderSteps(1);
+  let [sx, sy] = center($("waSearch")); setBuddy("acting", sx, sy, "Searching “Rahul”"); hl("hlSearch", true);
+  await sleep(800); hl("hlSearch", false);
+  [sx, sy] = center($("chatRahul")); setBuddy("acting", sx, sy, "Rahul Sharma (2 Rahuls: picked the recent chat)"); hl("hlRahul", true);
+  await sleep(1000); hl("hlRahul", false); $("chatRahul").classList.add("sel"); $("waHead").innerHTML = `<div class="av" style="width:34px;height:34px">R</div>Rahul Sharma`;
+  if (!ok()) return;
+  renderSteps(2);
+  [sx, sy] = center($("waBox")); setBuddy("acting", sx, sy, "Typing “hi”"); await sleep(600);
+  $("waBox").firstChild.textContent = "hi"; $("waBox").classList.add("typed"); await sleep(500); if (!ok()) return;
+  renderSteps(3, true);
+  [sx, sy] = center($("waSend")); setBuddy("waiting", sx, sy, ""); hl("hlSend", true);
+  statusEl.innerHTML = `Waiting for your OK: <b>say “haan”</b> or click Send`;
+  showConfirm(false);
+}
+let countTimer;
+function showConfirm(hand) {
+  const c = $("confirm");
+  c.classList.toggle("hand", hand);
+  $("ck").textContent = hand ? "Delete · click to approve" : "Send message · asks first";
+  $("ch").innerHTML = hand ? `Delete <b>3 files</b> from Downloads?` : `Send <span class="q">hi</span> to <b>Rahul Sharma</b>?`;
+  $("cm").textContent = hand ? "File Explorer · moves them to the Recycle Bin" : `WhatsApp · chat title checked: "Rahul Sharma" ✓`;
+  $("cyes").textContent = hand ? "Delete" : "Send";
+  $("cv").innerHTML = hand ? "🖱 click needed: voice can't approve this" : `🎙 say <b>"haan"</b> or <b>"nahi"</b>`;
+  c.classList.add("on");
+  let left = 30; clearInterval(countTimer);
+  $("countArc").style.stroke = hand ? "#ff6b6b" : "#ffb547";
+  countTimer = setInterval(() => { left -= 0.1; $("countArc").setAttribute("stroke-dashoffset", (94.2 * (1 - left / 30)).toFixed(1)); if (left <= 0) { clearInterval(countTimer); answer(false); } }, 100);
+}
+async function answer(yes) {
+  clearInterval(countTimer); $("confirm").classList.remove("on"); hl("hlSend", false);
+  if (yes) {
+    renderSteps(4);
+    const [sx, sy] = center($("waSend")); setBuddy("done", sx, sy, "Sent ✓");
+    statusEl.innerHTML = `<span style="color:var(--green)">✓</span> Rahul Sharma ko “hi” bhej diya.`;
+    $("waBox").firstChild.textContent = "Type a message"; $("waBox").classList.remove("typed");
+    document.querySelector(".msgs").innerHTML = `<div style="margin:16px 20px 0 auto; width:max-content; background:#d9fdd3; padding:6px 10px; border-radius:8px; font-size:14px">hi <small style="color:#667781">10:42 ✓✓</small></div>`;
+  } else {
+    setBuddy("error", undefined, undefined, "Cancelled");
+    statusEl.innerHTML = `Cancelled. Nothing was sent.`;
+  }
+}
+$("cyes").onclick = () => answer(true);
+$("cno").onclick = () => answer(false);
+$("play").onclick = play;
+$("reset").onclick = () => { clearInterval(countTimer); reset(); document.querySelector(".msgs").innerHTML = ""; };
+$("handBtn").onclick = () => { hl("hlSend", false); const [x, y] = center($("waSend")); setBuddy("waiting", x, y); showConfirm(true); };
+$("modeChip").onclick = (e) => {
+  const c = e.target; const m = ["Careful", "Hands-free", "Dry run"]; const i = (m.indexOf(c.textContent) + 1) % 3;
+  c.textContent = m[i]; c.className = "chip" + (i === 1 ? " hf" : i === 2 ? " dry" : "");
+};
+$("ask").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) play(); });
+
+// gallery of states
+const st = [["", "Idle", ""], ["listening", "Listening", ""], ["thinking", "Thinking", ""], ["acting", "Working", "Clicking Send"], ["waiting", "Needs OK", ""], ["done", "Done", ""], ["error", "Stopped", ""]];
+$("states").innerHTML = st.map(([c, l, b]) => `<div class="stage"><div class="buddy ${c}" style="transform:translate(${b ? 40 : 82}px,52px)"><div class="ring"></div><div class="ring r2"></div><div class="core"></div><div class="bubble">${b}</div></div><div class="lbl">${l}</div></div>`).join("");
+setTimeout(play, 700);
+</script>
+</body>
+</html>

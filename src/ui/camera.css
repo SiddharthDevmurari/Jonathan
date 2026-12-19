@@ -1,0 +1,9 @@
+body { padding: 10px; }
+.cam { background: var(--glass); border: 1px solid rgba(239, 84, 68, 0.35); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); }
+.h { display: flex; justify-content: space-between; align-items: center; margin-bottom: 9px; font-size: 12.5px; }
+.on { color: var(--red); font-weight: 650; display: inline-flex; align-items: center; gap: 7px; }
+.on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--red); animation: pulse 1.2s var(--ease) infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
+#count { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+video { width: 100%; border-radius: 14px; background: #000; display: block; transform: scaleX(-1); }
+.btns { display: flex; gap: 8px; margin-top: 10px; }

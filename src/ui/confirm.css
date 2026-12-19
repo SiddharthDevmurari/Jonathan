@@ -1,0 +1,14 @@
+/* "Asks first" card next to the target. Yellow = can be approved by voice; red = needs a click. */
+body { padding: 10px; }
+.card { background: var(--glass); border: 1px solid rgba(242, 196, 24, 0.35); border-radius: var(--radius); padding: 14px 16px 15px;
+  box-shadow: var(--shadow); color: var(--yellow); animation: rise 0.22s var(--ease); }
+.card.hand { border-color: rgba(239, 84, 68, 0.45); color: var(--red); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
+.k { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; }
+.count { width: 18px; height: 18px; }
+.what { color: var(--ink); font-size: 15.5px; font-family: var(--font-display); font-weight: 600; margin: 9px 0 4px; line-height: 1.35; word-break: break-word; }
+.what q { font-family: var(--mono); font-size: 13px; font-weight: 400; background: var(--surface-3); padding: 2px 7px; border-radius: 7px; quotes: none; }
+.why { color: var(--ink-2); font-size: 12.5px; line-height: 1.45; }
+.btns { display: flex; gap: 8px; align-items: center; margin-top: 14px; }
+.voice { margin-left: auto; color: var(--ink-3); font-size: 12px; text-align: right; line-height: 1.35; }
+.voice b { color: var(--ink-2); }

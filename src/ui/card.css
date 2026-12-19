@@ -1,0 +1,19 @@
+/* Answer card beside the window it is about; the text streams in. */
+body { padding: 10px; }
+.card { background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; max-height: calc(100vh - 20px); animation: rise 0.24s var(--ease); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.h { display: flex; align-items: center; gap: 10px; padding: 12px 10px 10px 14px; }
+.h .orb { width: 22px; height: 22px; }
+#title { flex: 1; min-width: 0; color: var(--ink); font-family: var(--font-display); font-weight: 650; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pillbtn { height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2); background: transparent; color: var(--ink-2); font-size: 12px;
+  transition: color 0.18s, border-color 0.18s; }
+.pillbtn:hover { color: var(--ink); border-color: rgba(255, 255, 255, 0.3); }
+.icon.x { width: 28px; height: 28px; }
+.b { padding: 2px 18px 16px 46px; overflow-y: auto; color: var(--ink); font-size: 13.5px; line-height: 1.6; user-select: text; }
+.b p { margin: 0 0 7px; color: var(--ink-2); }
+.b .li { display: flex; gap: 9px; margin: 0 0 7px; }
+.b .li > span:first-child { color: var(--green); flex: none; min-width: 14px; font-weight: 700; }
+.b strong { color: var(--ink); font-weight: 650; }
+.b.streaming::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 1s var(--ease) infinite; }
+@keyframes pulse { 50% { opacity: 0.25; } }

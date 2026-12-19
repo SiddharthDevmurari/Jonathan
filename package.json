@@ -1,0 +1,93 @@
+{
+  "name": "jonathan",
+  "productName": "Jonathan",
+  "version": "0.1.0",
+  "description": "Talk to your PC. Jonathan sees the screen and does it: open any app, click, type, search, in English, Hindi or Hinglish.",
+  "main": "src/main/main.js",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "cli": "node src/cli.js",
+    "practice": "node src/cli.js",
+    "speed": "node scripts/speed.js",
+    "doer-exam": "node scripts/doer-exam.js",
+    "dist": "electron-builder --win --publish never",
+    "dist:dir": "electron-builder --win dir --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "author": "Siddharth Devmurari",
+  "homepage": "https://github.com/SiddharthDevmurari/Jonathan",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/SiddharthDevmurari/Jonathan.git"
+  },
+  "build": {
+    "appId": "io.github.siddharthdevmurari.jonathan",
+    "productName": "Jonathan",
+    "copyright": "Copyright © 2026 Siddharth Devmurari. MIT License.",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
+    "files": [
+      "package.json",
+      "src/**/*",
+      "native/**/*",
+      "assets/**/*",
+      "!src/cli.js",
+      "!**/*.test.js"
+    ],
+    "asarUnpack": [
+      "native/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "executableName": "Jonathan"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Jonathan",
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "artifactName": "Jonathan-Setup-${version}.${ext}",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "Jonathan-Portable-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "SiddharthDevmurari",
+        "repo": "Jonathan",
+        "releaseType": "draft"
+      }
+    ]
+  }
+}

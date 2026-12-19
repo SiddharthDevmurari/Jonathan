@@ -1,0 +1,37 @@
+/* Agent cursor (Skydive-style dot) with a caption bubble saying what it is doing. Click-through. */
+html, body { width: 100%; height: 100%; }
+.buddy { position: absolute; left: 0; top: 0; --c: var(--green);
+  transition: transform 0.45s var(--ease), opacity 0.2s; opacity: 0; will-change: transform; }
+.buddy.show { opacity: 1; }
+.buddy.instant { transition: opacity 0.2s; }
+.core { position: absolute; left: -9px; top: -9px; width: 18px; height: 18px; border-radius: 50%; background: var(--bg);
+  border: 3px solid var(--c); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); display: grid; place-items: center; color: var(--c);
+  transition: border-color 0.2s, transform 0.2s var(--ease); }
+.halo { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); opacity: 0.35; }
+.check { width: 10px; height: 10px; display: none; }
+.ring { position: absolute; left: -17px; top: -17px; width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--c); opacity: 0; }
+.label { position: absolute; left: 20px; top: 14px; white-space: nowrap; font-size: 12.5px; font-weight: 500; color: var(--ink);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 6px 11px; max-width: 380px;
+  overflow: hidden; text-overflow: ellipsis; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45); }
+.label:empty { display: none; }
+
+.buddy.idle .halo { border-style: dashed; }
+.buddy.listening .ring { animation: ring 1.4s var(--ease) infinite; }
+.buddy.listening .ring.r2 { animation-delay: 0.7s; }
+@keyframes ring { 0% { opacity: 0.8; transform: scale(0.9); } 100% { opacity: 0; transform: scale(2.2); } }
+.buddy.thinking .halo { border-style: dashed; opacity: 0.8; animation: spin 1.2s linear infinite; }
+.buddy.acting .core { transform: scale(0.85); }
+.buddy.acting .halo { opacity: 0.8; animation: tap 0.9s var(--ease) infinite; }
+@keyframes tap { 50% { transform: scale(0.8); } }
+.buddy.waiting { --c: var(--yellow); }
+.buddy.waiting .halo { opacity: 0.8; animation: tap 1.2s var(--ease) infinite; }
+.buddy.done .check { display: block; }
+.buddy.done .core { background: var(--green); color: var(--green-ink); }
+.buddy.error { --c: var(--red); }
+.buddy.error .core { animation: shake 0.35s; }
+@keyframes shake { 25% { margin-left: -5px; } 75% { margin-left: 5px; } }
+
+.target { position: absolute; border: 2px solid var(--green); border-radius: 10px; opacity: 0; transition: opacity 0.18s; pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(60, 207, 94, 0.15); }
+.target.show { opacity: 1; }
+.target.waiting { border-color: var(--yellow); box-shadow: 0 0 0 4px rgba(242, 196, 24, 0.18); }
