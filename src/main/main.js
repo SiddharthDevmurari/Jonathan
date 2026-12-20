@@ -1,6 +1,6 @@
 // Jonathan: Electron main process. Owns the tray, hotkeys, windows, the agent and the voice flow.
 "use strict";
-const { app, BrowserWindow, Tray, Menu, globalShortcut, ipcMain, screen, nativeImage, safeStorage, shell, session, clipboard, desktopCapturer } = require("electron");
+const { app, BrowserWindow, Tray, Menu, dialog, globalShortcut, ipcMain, screen, nativeImage, safeStorage, shell, session, clipboard, desktopCapturer } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const { Hand } = require("../engine/hand");
@@ -120,6 +120,32 @@ async function start() {
   screen.on("display-metrics-changed", () => placeBar());
   // Remember which app the user is in, so typing in the bar can hand the keyboard back to it.
   setInterval(() => { if (bar && !bar.isFocused() && !agent.busy) rememberForeground(); }, 1000);
+}
+
+// Quitting: every way to quit asks once, so a stray click never closes Jonathan by surprise.
+let quitting = false;
+app.on("before-quit", () => { quitting = true; });
+async function askQuit(parent) {
+  const opts = {
+    type: "question", buttons: ["Quit Jonathan", "Cancel"], defaultId: 0, cancelId: 1, noLink: true, title: "Quit Jonathan?",
+    message: "Quit Jonathan?",
+    detail: "The shortcuts, the corner button and “Hey Jonathan” stop until you open Jonathan again from the Start menu or the desktop shortcut.",
+  };
+  const r = parent && !parent.isDestroyed() ? await dialog.showMessageBox(parent, opts) : await dialog.showMessageBox(opts);
+  if (r.response === 0) app.quit();
+  return r.response === 0;
+}
+/** After the Jonathan window closes: say that Jonathan is still running, and how to quit it. */
+async function closedHint() {
+  if (quitting || store.settings.closeHintOff) return;
+  const r = await dialog.showMessageBox({
+    type: "info", buttons: ["Keep running", "Quit Jonathan"], defaultId: 0, cancelId: 0, noLink: true, title: "Jonathan is still running",
+    message: "Jonathan is still running",
+    detail: "So the shortcuts, the corner button and “Hey Jonathan” keep working.\n\nTo close Jonathan completely: the power button next to the corner button, “Quit Jonathan” in the Jonathan app, or right-click the Jonathan icon near the clock.",
+    checkboxLabel: "Don't show this again", checkboxChecked: false,
+  });
+  if (r.checkboxChecked) store.set({ closeHintOff: true });
+  if (r.response === 1) app.quit();
 }
 
 app.on("will-quit", () => {
@@ -380,6 +406,17 @@ function orbAction(what) {
   if (what === "mouse-in") { orbWin.setIgnoreMouseEvents(false); return true; }
   if (what === "mouse-out") { orbWin.setIgnoreMouseEvents(true, { forward: true }); return true; }
   if (what === "type") { showBar(true); return true; }
+  if (what === "quit") { askQuit(null); return true; }
+  if (what === "menu") {
+    Menu.buildFromTemplate([
+      { label: "Talk to Jonathan", enabled: orbRules.clickTalks(orbFacts()), click: () => startTalk() },
+      { label: "Type a request", click: () => showBar(true) },
+      { label: "Open Jonathan", click: () => showHome() },
+      { type: "separator" },
+      { label: "Quit Jonathan", click: () => askQuit(null) },
+    ]).popup({ window: orbWin });
+    return true;
+  }
   if (what === "talk") {
     if (orbRules.clickTalks(orbFacts())) startTalk(); // start, stop, or answer; never while a task runs
     return true;
@@ -637,7 +674,7 @@ function trayIcon() {
 
 function createTray() {
   tray = new Tray(trayIcon());
-  tray.setToolTip("Jonathan");
+  tray.setToolTip("Jonathan is running. Right-click for Quit.");
   tray.on("click", () => showBar(true));
   refreshTray();
 }
@@ -993,7 +1030,7 @@ function showHome(page) {
     homeWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     homeWin.webContents.on("will-navigate", (e) => e.preventDefault());
     homeWin.once("ready-to-show", () => { homeWin.show(); if (page) send(homeWin, "home-page", page); });
-    homeWin.on("closed", () => { homeWin = null; });
+    homeWin.on("closed", () => { homeWin = null; closedHint(); });
     return;
   }
   if (homeWin.isMinimized()) homeWin.restore();
@@ -1186,6 +1223,7 @@ function ipc() {
     return true;
   });
   h("google-sync", fromBar, () => runSync());
+  h("quit", fromBar, (e) => askQuit(homeWin && homeWin.isFocused() ? homeWin : null));
   h("talk", fromHome, () => { startTalk(); return true; });
   h("open-home", fromBar, (page) => { showHome(page); return true; });
   h("try", fromBar, (text) => tryInPractice(String(text || "").slice(0, 500)));

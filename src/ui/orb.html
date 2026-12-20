@@ -9,9 +9,14 @@
 </head>
 <body>
 <div class="dock" id="dock">
-  <button class="type" id="type" type="button" aria-label="Open the Jonathan bar to type" title="Type a request">
-    <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 7h1M7 7h1M10 7h2M4.5 9.8h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-  </button>
+  <div class="side">
+    <button class="type" id="type" type="button" aria-label="Open the Jonathan bar to type" title="Type a request">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="13" height="8.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M4 7h1M7 7h1M10 7h2M4.5 9.8h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+    </button>
+    <button class="type quit" id="quit" type="button" aria-label="Quit Jonathan" title="Quit Jonathan">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v5.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M4.8 4.6a5 5 0 1 0 6.4 0" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
   <button class="cbtn idle" id="orb" type="button" aria-label="Talk to Jonathan" title="Click and speak">
     <span class="ring" aria-hidden="true"></span>
     <img id="logo" src="../../assets/logo-128.png" alt="">

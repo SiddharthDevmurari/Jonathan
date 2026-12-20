@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-3ccf5e?style=flat-square&labelColor=14150f">
-  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-f2c418?style=flat-square&labelColor=14150f">
+  <img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-f2c418?style=flat-square&labelColor=14150f">
   <img alt="Runs on a free Gemini key" src="https://img.shields.io/badge/AI-free%20Gemini%20key-3ccf5e?style=flat-square&labelColor=14150f">
   <img alt="Speaks English, Hindi and Hinglish" src="https://img.shields.io/badge/speaks-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%C2%B7%20Hinglish-ef5444?style=flat-square&labelColor=14150f">
   <img alt="143 tests passing" src="https://img.shields.io/badge/tests-143%20passing-b9bbad?style=flat-square&labelColor=14150f">
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.0/Jonathan-Setup-0.5.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.5.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.5.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
+  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.1/Jonathan-Setup-0.5.1.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.5.1.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.5.1.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
   <br><sub>Windows 10/11, 64-bit · 119 MB · free</sub>
 </p>
 
@@ -82,13 +82,22 @@ separately. Method, the one miss, and how to re-run it (`npm run bench`): [BENCH
 
 | Step | |
 |---|---|
-| **1. Download** | [**Download `Jonathan-Setup-0.5.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.0/Jonathan-Setup-0.5.0.exe) (one click) and run it. No admin rights needed. |
+| **1. Download** | [**Download `Jonathan-Setup-0.5.1.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.1/Jonathan-Setup-0.5.1.exe) (one click) and run it. No admin rights needed. |
 | **2. Add a free key** | Jonathan opens by itself. Paste a free Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). It is stored encrypted with your Windows account. |
 | **3. Ask** | Click the **Jonathan button** in the bottom-right corner and speak, or press <kbd>Alt</kbd>+<kbd>K</kbd> to talk and <kbd>Alt</kbd>+<kbd>J</kbd> to type. <kbd>Esc</kbd> stops it at any time. |
 
 Jonathan then lives in the tray (bottom-right, near the clock). After a restart, open it from the Start menu, or turn on
 **Start with Windows** in the app's Safety & privacy page and it will be waiting in the tray. If another app already uses the shortcuts, Jonathan uses
 <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>J</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>K</kbd> instead.
+
+**Closing the window doesn't quit Jonathan:** it keeps running so the shortcuts, the corner button and "Hey Jonathan"
+work. To quit it completely, use any of these:
+
+- **Quit Jonathan** at the bottom of the Jonathan app's sidebar
+- the small **power button** next to the corner button (or right-click the corner button → Quit Jonathan)
+- **Quit Jonathan** in the message that appears when you close the window
+- right-click the Jonathan icon near the clock → Quit Jonathan. If you can't see the icon, Windows has hidden it:
+  Settings → Personalization → Taskbar → Other system tray icons → turn Jonathan on
 
 <details>
 <summary><b>Installer or portable? And the "Windows protected your PC" message</b></summary>

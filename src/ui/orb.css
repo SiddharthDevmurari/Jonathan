@@ -12,6 +12,8 @@ button:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
   background: var(--glass); border: 1px solid var(--line-2); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
   transition: color 0.15s, border-color 0.15s, transform 0.15s; }
 .type svg { width: 14px; height: 14px; }
+.side { display: flex; flex-direction: column; gap: 4px; }
+.quit:hover { color: #ff8a7a; border-color: rgba(239, 84, 68, 0.7); }
 .type:hover { color: var(--ink); border-color: rgba(242, 196, 24, 0.6); transform: translateY(-1px); }
 
 .cbtn { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;

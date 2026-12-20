@@ -315,3 +315,10 @@ select.inp { background: var(--raise-2); border-color: transparent; max-width: n
 ul.plain { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2, inherit); }
 ul.plain li { margin: 4px 0; }
 .btn[disabled] { opacity: 0.6; cursor: default; }
+
+/* Quit, always visible at the bottom of the sidebar */
+.quitapp { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; border: 0; background: transparent; color: var(--ink-2);
+  padding: 8px 10px; border-radius: var(--r); font: inherit; font-size: 13.5px; cursor: pointer; }
+.quitapp svg { width: 16px; height: 16px; flex: none; }
+.quitapp:hover { background: rgba(239, 84, 68, 0.1); color: #ff8a7a; }
+.quitapp:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }

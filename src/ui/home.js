@@ -567,4 +567,5 @@ J.on("task", (t) => {
   if (!live.busy) setTimeout(loadActivity, 800);
 });
 $("openBar").onclick = () => J.invoke("open-bar");
+$("quitApp").onclick = () => J.invoke("quit");
 J.invoke("state").then((s) => { applyState(s); loadActivity().then(() => page === "home" && afterHome()); });
