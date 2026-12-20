@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/latest"><b>Download</b></a> ·
-  <a href="#see-it-in-60-seconds"><b>Watch the video</b></a> ·
+  <a href="https://youtu.be/2OsUJ-_bO98"><b>Watch on YouTube</b></a> ·
   <a href="#what-you-can-say">What you can say</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#safety-built-in">Safety</a> ·
@@ -29,13 +29,15 @@ Hinglish**, it runs on a **free Gemini key**, and it **always asks before anythi
 ## See it in 60 seconds
 
 <p align="center">
-  <a href="docs/media/jonathan-intro.mp4">
+  <a href="https://youtu.be/2OsUJ-_bO98">
     <img src="docs/media/preview.webp" width="820" alt="Clips from the Jonathan video: the logo, the confirm-before-send card, an inbox answer, and the 'which Rahul?' question.">
   </a>
 </p>
 
 <p align="center">
-  ▶ <a href="docs/media/jonathan-intro.mp4"><b>Watch the full video with sound</b></a> (60 s, 720p) ·
+  <a href="https://youtu.be/2OsUJ-_bO98"><img alt="Watch on YouTube" src="https://img.shields.io/badge/Watch%20on-YouTube-ef5444?style=for-the-badge&labelColor=14150f"></a>
+  <br>
+  <a href="docs/media/jonathan-intro.mp4">MP4 (720p)</a> ·
   <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-intro-1080p.mp4">1080p download</a>
 </p>
 
