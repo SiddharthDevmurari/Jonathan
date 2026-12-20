@@ -46,6 +46,27 @@ Hinglish**, it runs on a **free Gemini key**, and it **always asks before anythi
   <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-intro-1080p.mp4">1080p download</a>
 </p>
 
+## The Skydive alternative for Windows
+
+OpenAI's Skydive showed what a computer-use agent can feel like: you talk, it clicks. But it runs only on macOS and needs
+a paid ChatGPT plan. Jonathan brings the same idea to **Windows**, for **free**, in **English, हिंदी and Hinglish**, with
+its code open for anyone to read.
+
+| | **Jonathan** | OpenAI Skydive | Freefall |
+|---|---|---|---|
+| Windows | **Full app**: tray, hotkeys, voice, pointer, confirm cards | No (macOS only) | Terminal preview: no tray, hotkey, overlay or voice |
+| macOS | No | Yes | Yes (Apple silicon app) |
+| Price | **Free** (free Gemini key) | ChatGPT Pro, from $100/month | Free with your own model key |
+| Open source | **Yes, MIT** | No | Yes, MIT |
+| AI models | Gemini (default), Claude, OpenAI, OpenRouter after a test; local planner via Ollama | OpenAI only | Many providers and local models |
+| Hindi and Hinglish | **Built in**: commands, voice and replies | Not advertised | Any language in, English commands |
+| Asks before send, pay, delete | Yes, and voice can't approve money, deletes or commands | Not stated | Yes |
+| Your mouse while it works | **Stays put**: Jonathan has its own pointer | Its own pointer | Moves your pointer in Drive mode; Background mode on Mac |
+| Install | One `.exe`, no admin rights | Built into ChatGPT for Mac | Mac app; Windows MSI plus terminal client |
+
+<sub>Compared from each project's public pages and docs in December 2026. Where Jonathan is behind today: no macOS
+version, no realtime voice yet (push-to-talk plus follow-ups), and the installer isn't code-signed yet.</sub>
+
 ## Get started
 
 | Step | |
@@ -297,6 +318,12 @@ The product video is code too: `promo/v2.js` draws it on a canvas, and
 - An offline speech model, and a local model for the doer too (today only the planner can be local, after its test)
 - Multi-monitor polish
 - A signed installer
+
+## Help Jonathan grow
+
+If Jonathan saved you some clicks, a ⭐ on GitHub helps other people find it. Bugs, ideas and new
+Hinglish phrases are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) or start a
+[discussion](https://github.com/SiddharthDevmurari/Jonathan/discussions).
 
 <p align="center">
   <br>

@@ -24,7 +24,7 @@
     "electron-builder": "26.18.0"
   },
   "author": "Siddharth Devmurari",
-  "homepage": "https://github.com/SiddharthDevmurari/Jonathan",
+  "homepage": "https://github.com/SiddharthDevmurari/Jonathan#readme",
   "repository": {
     "type": "git",
     "url": "https://github.com/SiddharthDevmurari/Jonathan.git"
@@ -92,5 +92,22 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.23.0"
+  },
+  "keywords": [
+    "skydive",
+    "skydive-alternative",
+    "ai-agent",
+    "computer-use",
+    "desktop-automation",
+    "windows",
+    "voice-assistant",
+    "hinglish",
+    "hindi",
+    "gemini",
+    "electron",
+    "jarvis"
+  ],
+  "bugs": {
+    "url": "https://github.com/SiddharthDevmurari/Jonathan/issues"
   }
 }
