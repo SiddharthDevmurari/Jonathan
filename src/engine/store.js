@@ -7,7 +7,8 @@ const DEFAULTS = {
   mode: "careful", // careful | handsfree | everything
   dryRun: false,
   voiceReplies: true,
-  conversation: true, // after a spoken task, listen a few seconds for a follow-up
+  conversation: false, // after a spoken task, listen a few seconds for a follow-up (off: the corner button starts listening)
+  orb: true, // the corner button: Jonathan's logo at the bottom right, click to talk; the small button opens the bar
   wakeWord: false, // "Hey Jonathan": Windows' offline recognizer listens for the wake phrase (off until turned on)
   language: "auto", // auto | hinglish | english
   models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"],

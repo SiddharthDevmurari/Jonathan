@@ -6,12 +6,12 @@ const INVOKE = new Set([
   "state", "run", "stop", "voice", "listening", "settings", "save-key", "clear-key", "resize", "hide",
   "open-logs", "forget", "confirm-answer", "confirm-resize", "disclosure-ok", "log", "local-models", "exam",
   "card-resize", "card-close", "card-copy", "bubble-resize", "tasks-resize", "key-kind", "ai-use", "ai-test", "bubble-close", "bubble-pick", "recorder-done", "camera-frame", "camera-ready",
-  "people-save", "people-remove", "memory-edit", "activity", "copy-text", "open-url", "open-bar", "open-home", "try", "talk",
+  "people-save", "people-remove", "memory-edit", "activity", "copy-text", "open-url", "open-bar", "open-home", "try", "talk", "orb",
 ]);
 const EVENTS = new Set([
   "status", "step", "plan", "answer", "task", "heard", "ask", "listen", "listen-stop", "focus-input", "state", "notice",
   "buddy", "buddy-fx", "buddy-type", "buddy-type-end", "confirm", "overlay-hide", "level", "open-settings", "exam-progress", "ai-test-progress",
-  "pill", "card", "tasks", "bubble", "bubble-hide", "bubble-corner", "recording", "record-start", "camera-start", "camera-stop", "home-page",
+  "pill", "card", "tasks", "bubble", "bubble-hide", "bubble-corner", "recording", "record-start", "camera-start", "camera-stop", "home-page", "orb",
 ]);
 
 contextBridge.exposeInMainWorld("jonathan", {

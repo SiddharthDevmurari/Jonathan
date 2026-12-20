@@ -4,15 +4,15 @@
 
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-3ccf5e?style=flat-square&labelColor=14150f">
-  <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f2c418?style=flat-square&labelColor=14150f">
+  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-f2c418?style=flat-square&labelColor=14150f">
   <img alt="Runs on a free Gemini key" src="https://img.shields.io/badge/AI-free%20Gemini%20key-3ccf5e?style=flat-square&labelColor=14150f">
   <img alt="Speaks English, Hindi and Hinglish" src="https://img.shields.io/badge/speaks-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%C2%B7%20Hinglish-ef5444?style=flat-square&labelColor=14150f">
-  <img alt="122 tests passing" src="https://img.shields.io/badge/tests-122%20passing-b9bbad?style=flat-square&labelColor=14150f">
+  <img alt="124 tests passing" src="https://img.shields.io/badge/tests-124%20passing-b9bbad?style=flat-square&labelColor=14150f">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b9bbad?style=flat-square&labelColor=14150f">
 </p>
 
 <p align="center">
-  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-Setup-0.3.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.3.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.3.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
+  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.4.0/Jonathan-Setup-0.4.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.4.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.4.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
   <br><sub>Windows 10/11, 64-bit · 119 MB · free</sub>
 </p>
 
@@ -65,7 +65,7 @@ its code open for anyone to read.
 | Install | One `.exe`, no admin rights | Built into ChatGPT for Mac | Mac app; Windows MSI plus terminal client |
 
 <sub>Compared from each project's public pages and docs in December 2026. Where Jonathan is behind today: no macOS
-version, no realtime voice yet (push-to-talk, "Hey Jonathan" and follow-ups), and the installer isn't code-signed yet.</sub>
+version, no realtime voice yet (push-to-talk, the corner button and "Hey Jonathan"), and the installer isn't code-signed yet.</sub>
 
 ### Measured, not claimed
 
@@ -82,9 +82,9 @@ separately. Method, the one miss, and how to re-run it (`npm run bench`): [BENCH
 
 | Step | |
 |---|---|
-| **1. Download** | [**Download `Jonathan-Setup-0.3.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-Setup-0.3.0.exe) (one click) and run it. No admin rights needed. |
+| **1. Download** | [**Download `Jonathan-Setup-0.4.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.4.0/Jonathan-Setup-0.4.0.exe) (one click) and run it. No admin rights needed. |
 | **2. Add a free key** | Jonathan opens by itself. Paste a free Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). It is stored encrypted with your Windows account. |
-| **3. Ask** | Press <kbd>Alt</kbd>+<kbd>J</kbd> to type, or <kbd>Alt</kbd>+<kbd>K</kbd> to talk. <kbd>Esc</kbd> stops it at any time. |
+| **3. Ask** | Click the **Jonathan button** in the bottom-right corner and speak, or press <kbd>Alt</kbd>+<kbd>K</kbd> to talk and <kbd>Alt</kbd>+<kbd>J</kbd> to type. <kbd>Esc</kbd> stops it at any time. |
 
 Jonathan then lives in the tray (bottom-right, near the clock). After a restart, open it from the Start menu, or turn on
 **Start with Windows** in the app's Safety & privacy page and it will be waiting in the tray. If another app already uses the shortcuts, Jonathan uses
@@ -166,9 +166,19 @@ and a calendar event with guests asks before invitations are sent.
   Jonathan needs to click underneath it.
 - **Status pill.** When you talk, a pill at the top shows what it heard and what it's doing ("Listening…",
   "Writing your plan: week 2 of 5", "Done").
+- **The corner button.** Jonathan's logo sits in a small circle at the bottom right of your screen. Click it and
+  speak; click again to stop. It tells you what Jonathan is doing at a glance: plain when idle, a **green ring** while
+  it listens, a **turning yellow arc** while it works, and a **steady yellow ring** when it waits for your answer.
+  The small keyboard button beside it opens the bar for typing. Jonathan never starts listening by itself after a
+  task, so the mic is only on when you ask. (It hides if Jonathan needs to click underneath it, and you can turn it
+  off on the Voice page.)
+
+  <img src="docs/media/corner-button-states.png" width="560" alt="The corner button in four states: idle, listening with a green ring, working with a yellow arc, waiting for an answer with a yellow ring">
+
 - **"Hey Jonathan."** Turn it on in the app's Voice page, then just say it: a soft chime, and it's listening.
   Windows' own speech recognizer hears the wake phrase on your PC, offline; nothing is recorded or sent until then.
-- **Follow-ups without a key.** After a spoken task it listens for 8 seconds: "keep scrolling", "now open the first one".
+- **Follow-ups, if you want them.** Turn on "Listen after a task" and it listens 8 seconds after a spoken task:
+  "keep scrolling", "now open the first one". Off by default.
 - **Answers beside the window.** Answer cards open next to the app they're about and grow to fit long answers,
   with Copy and Close (or Esc).
 
@@ -256,7 +266,7 @@ up and look back. It opens by itself on first run.
 </table>
 
 Also: **What I can do** (every feature with examples; click one to try it in practice mode), **Voice** (talk
-shortcut, microphone test, follow-ups, spoken replies, reply language) and **Activity** (past tasks with their plans
+shortcut, corner button, "Hey Jonathan", microphone test, follow-ups, spoken replies, reply language) and **Activity** (past tasks with their plans
 and timings, plus "Copy diagnostics").
 
 ## AI services
@@ -307,7 +317,7 @@ first-run screen.
 <summary><b>Develop, test and release</b></summary>
 
 ```bash
-npm test                                   # 122 offline tests: fake screen, fake input, fake home folder, scripted models
+npm test                                   # 124 offline tests: fake screen, fake input, fake home folder, scripted models
 npm run doer-exam                          # the model's tool choices on 19 fixed screens (real Gemini, ~19 calls; --only name,name)
 npm run speed                              # speed report from your local traces
 node src/cli.js "open notepad"             # practice run in the terminal (nothing is clicked)
@@ -327,7 +337,7 @@ The product video is code too: `promo/v2.js` draws it on a canvas, and
 
 ## What's next
 
-- Gemini Live voice (talk over it, about 0.5 s replies). Today voice is push-to-talk plus follow-up listening
+- Gemini Live voice (talk over it, about 0.5 s replies). Today voice is push-to-talk, the corner button and "Hey Jonathan"
 - Barge-in: speaking while it works interrupts it
 - An offline speech model, and a local model for the doer too (today only the planner can be local, after its test)
 - Multi-monitor polish

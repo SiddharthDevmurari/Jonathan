@@ -15,6 +15,7 @@ const { runExam } = require("../engine/exam");
 const { voiceAnswer } = require("../engine/safety");
 const talk = require("../engine/talk");
 const { WakeWord } = require("../engine/wake");
+const orbRules = require("../engine/orb");
 const { glideMs } = require("../engine/pointer");
 const { hasSpotify } = talk;
 
@@ -53,6 +54,7 @@ let barHeight = 120;
 let lastBuddy = null, buddyArrive = 0;
 let hideBarTimer = null, hideOverlayTimer = null;
 const hotkeys = { bar: null, talk: null };
+let orbWin = null, orbState = "", orbDodged = false; // the corner button (logo circle + type button)
 let wake = null; // "Hey Jonathan" listener (off unless turned on in Voice)
 let homeWin = null; // the "Jonathan" app window: setup, learning, people, activity
 
@@ -85,6 +87,7 @@ async function start() {
   createOverlay();
   createConfirm();
   createPill();
+  createOrb();
   createCard();
   createTasks();
   createBubble();
@@ -93,6 +96,7 @@ async function start() {
   ipc();
 
   hand.start().catch((e) => notice("My screen helper didn't start: " + e.message, "error"));
+  if (!store.settings.orbIntroduced) store.set({ orbIntroduced: true, conversation: false });
   wake = new WakeWord({
     getState: () => ({ busy: agent.busy, listening, speakingUntil }),
     onWake: () => { if (!agent.busy || pendingConfirm || agent.pendingAsk) startTalk({ chime: true }); },
@@ -270,6 +274,56 @@ function hidePill(after = 0) {
   pillHideTimer = setTimeout(() => { send(pillWin, "pill", { hide: true }); setTimeout(() => pillWin && pillWin.hide(), 200); }, after);
 }
 
+// ================================================================== corner button
+const ORB_W = 96, ORB_H = 60;
+function createOrb() {
+  orbWin = new BrowserWindow({
+    width: ORB_W, height: ORB_H, frame: false, transparent: true, focusable: false, resizable: false, movable: false,
+    alwaysOnTop: true, skipTaskbar: true, show: false, hasShadow: false, backgroundColor: "#00000000",
+    webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  orbWin.setAlwaysOnTop(true, "floating");
+  orbWin.setIgnoreMouseEvents(true, { forward: true }); // see-through except the two buttons (orb.js turns clicks on over them)
+  if (!process.env.JONATHAN_SHOW_IN_CAPTURE) orbWin.setContentProtection(true); // never in Jonathan's own screenshots
+  orbWin.loadFile(path.join(UI, "orb.html"));
+  orbWin.webContents.once("did-finish-load", () => { placeOrb(); updateOrb(true); });
+  screen.on("display-metrics-changed", () => placeOrb());
+  setInterval(() => updateOrb(), 400); // cheap: sends only when the state changes
+}
+function placeOrb() {
+  if (!orbWin || orbWin.isDestroyed()) return;
+  const wa = workArea();
+  orbWin.setBounds({ x: wa.x + wa.width - ORB_W - 6, y: wa.y + wa.height - ORB_H - 6, width: ORB_W, height: ORB_H });
+}
+function orbFacts() { return { listening, waiting: !!(pendingConfirm || (agent && agent.pendingAsk)), busy: !!(agent && agent.busy) }; }
+function currentOrbState() { return orbRules.orbState(orbFacts()); }
+function updateOrb(force) {
+  if (!orbWin || orbWin.isDestroyed()) return;
+  const want = store.settings.orb !== false && !orbDodged;
+  if (!want) { if (orbWin.isVisible()) orbWin.hide(); return; }
+  if (!orbWin.isVisible()) { orbWin.showInactive(); force = true; }
+  const st = currentOrbState();
+  if (st === orbState && !force) return;
+  orbState = st;
+  send(orbWin, "orb", { state: st, show: true });
+}
+/** Jonathan is about to click under the corner button: step out of the way until the task ends. */
+function dodgeOrb(p) {
+  if (!orbWin || !orbWin.isVisible()) return;
+  const b = orbWin.getBounds();
+  if (p.x >= b.x - 24 && p.x <= b.x + b.width + 24 && p.y >= b.y - 24 && p.y <= b.y + b.height + 24) { orbDodged = true; orbWin.hide(); }
+}
+function orbAction(what) {
+  if (what === "mouse-in") { orbWin.setIgnoreMouseEvents(false); return true; }
+  if (what === "mouse-out") { orbWin.setIgnoreMouseEvents(true, { forward: true }); return true; }
+  if (what === "type") { showBar(true); return true; }
+  if (what === "talk") {
+    if (orbRules.clickTalks(orbFacts())) startTalk(); // start, stop, or answer; never while a task runs
+    return true;
+  }
+  return false;
+}
+
 function createTasks() {
   tasksWin = new BrowserWindow({
     width: TASKS_W, height: tasksH, frame: false, transparent: true, focusable: false, resizable: false, movable: false,
@@ -286,7 +340,8 @@ function createTasks() {
 function placeTasks() {
   const wa = screen.getPrimaryDisplay().workArea, H = Math.min(tasksH, 460);
   const x = tasksCorner === "right" ? wa.x + wa.width - TASKS_W - 12 : wa.x + 12;
-  tasksWin.setBounds({ x: Math.round(x), y: Math.round(wa.y + wa.height - H - 12), width: TASKS_W, height: H });
+  const lift = tasksCorner === "right" && orbWin && orbWin.isVisible() ? ORB_H + 2 : 0; // stay above the corner button
+  tasksWin.setBounds({ x: Math.round(x), y: Math.round(wa.y + wa.height - H - 12 - lift), width: TASKS_W, height: H });
 }
 
 /** Show the steps panel (only for tasks split into 2+ steps) with the latest state. */
@@ -596,7 +651,7 @@ function listenForFollowUp() {
 
 // ================================================================== agent ↔ UI
 function send(win, ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
-function pushState() { const st = stateFor(); send(bar, "state", st); send(homeWin, "state", st); }
+function pushState() { const st = stateFor(); send(bar, "state", st); send(homeWin, "state", st); updateOrb(); }
 function notice(text, tone) { send(bar, "notice", { text, tone }); }
 
 function speak(text, { always = false } = {}) {
@@ -658,7 +713,7 @@ function makeUi() {
         rect = [a.x - d.x, a.y - d.y, c.x - a.x, c.y - a.y];
       }
       moveBuddy(p, { state: b.state, rect });
-      if (b.state === "acting" && b.x !== undefined) { dodgeBar(p); dodgeTasks(p); }
+      if (b.state === "acting" && b.x !== undefined) { dodgeBar(p); dodgeTasks(p); dodgeOrb(p); }
     },
     // Waits until the pointer has reached the spot, so the click lands as it arrives.
     arrive: () => new Promise((r) => setTimeout(r, Math.max(0, buddyArrive - Date.now()))),
@@ -688,6 +743,8 @@ function pillState(tone) {
 }
 
 function onBusy(b) {
+  if (!b && orbDodged) orbDodged = false;
+  setTimeout(() => updateOrb(), 0);
   send(bar, "task", { busy: b, text: currentText });
   send(homeWin, "task", { busy: b, text: currentText });
   refreshTray();
@@ -834,7 +891,7 @@ function stateFor() {
 }
 
 function applySettings(patch) {
-  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases", "wakeWord"];
+  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases", "wakeWord", "orb"];
   const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (clean.mode && !["careful", "handsfree", "everything"].includes(clean.mode)) delete clean.mode;
   if (clean.language && !["auto", "hinglish", "english"].includes(clean.language)) delete clean.language;
@@ -849,6 +906,7 @@ function applySettings(patch) {
   if (clean.models && (!Array.isArray(clean.models) || !clean.models.every((m) => /^[a-z0-9.\-]+$/i.test(m)))) delete clean.models;
   store.set(clean);
   if (clean.models) { provider.models = store.settings.models; provider.active = 0; }
+  if ("orb" in clean) updateOrb(true);
   if ("wakeWord" in clean && wake) clean.wakeWord ? wake.start() : wake.stop();
   if ("startAtLogin" in clean) app.setLoginItemSettings({ openAtLogin: !!clean.startAtLogin });
   pushState();
@@ -928,6 +986,7 @@ function ipc() {
   h("stop", fromBar, () => { agent.cancel("Stopped."); if (pendingConfirm) answerConfirm(false); return true; });
   h("listening", fromBar, (on, purpose) => {
     listening = !!on;
+    setTimeout(() => updateOrb(), 0);
     if (on) { setKillSwitch(true); if (purpose === "followup") voiceUi = voiceUi || !bar.isVisible(); pill("listening", purpose === "followup" ? "Anything else? I'm listening…" : purpose === "confirm" ? "Listening for haan / nahi…" : "Listening…"); }
     else if (!agent.busy) setKillSwitch(false);
     return true;
@@ -1038,6 +1097,7 @@ function ipc() {
   h("copy-text", fromBar, (t) => { clipboard.writeText(String(t || "").slice(0, 50000)); return true; });
   h("open-url", fromBar, (u) => { if (u === "https://aistudio.google.com/apikey") shell.openExternal(u); return true; });
   h("open-bar", fromBar, () => { showBar(true); return true; });
+  h("orb", (e) => orbWin && e.sender === orbWin.webContents, (what) => orbAction(String(what)));
   h("talk", fromHome, () => { startTalk(); return true; });
   h("open-home", fromBar, (page) => { showHome(page); return true; });
   h("try", fromBar, (text) => tryInPractice(String(text || "").slice(0, 500)));

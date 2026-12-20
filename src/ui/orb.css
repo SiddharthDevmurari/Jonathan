@@ -1,0 +1,39 @@
+/* Corner button: Jonathan's logo in a circle at the bottom right, and a small "type" button beside it.
+   States: idle (plain), listening (green ring that breathes), working (a yellow arc going round),
+   ask (steady yellow ring: Jonathan waits for your answer). Motion only while listening or working. */
+html, body { height: 100%; background: transparent; overflow: hidden; }
+body { display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; }
+.dock { display: flex; align-items: center; gap: 6px; opacity: 0; transform: translateY(6px); transition: opacity 0.2s var(--ease), transform 0.2s var(--ease); }
+.dock.show { opacity: 1; transform: none; }
+button { font: inherit; cursor: pointer; border: 0; padding: 0; }
+button:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+.type { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: var(--ink-2);
+  background: var(--glass); border: 1px solid var(--line-2); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  transition: color 0.15s, border-color 0.15s, transform 0.15s; }
+.type svg { width: 14px; height: 14px; }
+.type:hover { color: var(--ink); border-color: rgba(242, 196, 24, 0.6); transform: translateY(-1px); }
+
+.cbtn { position: relative; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--glass); border: 1.5px solid var(--line-2); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.2s, transform 0.15s; }
+.cbtn:hover { transform: scale(1.05); }
+.cbtn img { width: 30px; height: 30px; object-fit: contain; pointer-events: none; }
+.ring { position: absolute; inset: -5px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+
+.cbtn.listening { border-color: var(--green); }
+.cbtn.listening .ring { opacity: 1; border: 2px solid var(--green); animation: breathe 1.3s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.14); opacity: 0.35; } }
+
+.cbtn.working { border-color: rgba(242, 196, 24, 0.35); }
+.cbtn.working .ring { opacity: 1; border: 0; background: conic-gradient(in srgb from 0deg, rgba(242, 196, 24, 0) 0 65%, rgba(242, 196, 24, 1) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.cbtn.ask { border-color: var(--yellow); }
+.cbtn.ask .ring { opacity: 1; border: 2px solid var(--yellow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .cbtn.listening .ring, .cbtn.working .ring { animation: none; }
+  .cbtn.working .ring { background: none; border: 2px dashed var(--yellow); -webkit-mask: none; }
+}
