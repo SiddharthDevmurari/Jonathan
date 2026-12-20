@@ -1,0 +1,47 @@
+/* Steps panel: dark glass in a corner, an orange progress line, the current step glowing. */
+html, body { overflow: hidden; }
+body { padding: 10px; }
+.hud { --accent: #fa7412; position: relative; overflow: hidden; background: var(--glass); border: 1px solid var(--line-2); border-radius: 18px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05); padding: 12px 14px 10px;
+  opacity: 0; transform: translateY(10px) scale(0.98); transition: opacity 0.22s var(--ease), transform 0.28s var(--ease); }
+.hud.show { opacity: 1; transform: none; }
+/* A faint orange sheen sweeping across while it works. */
+.hud::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgba(250, 116, 18, 0.07) 50%, transparent 70%); transform: translateX(-100%); }
+.hud.working::before { animation: sheen 2.6s ease-in-out infinite; }
+@keyframes sheen { to { transform: translateX(100%); } }
+
+.top { display: flex; align-items: center; gap: 10px; }
+.top .orb { width: 26px; height: 26px; flex: none; }
+.head { flex: 1; min-width: 0; }
+.kicker { font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.hud.done .kicker { color: var(--green); }
+.hud.failed .kicker { color: var(--red); }
+.task { color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.count { flex: none; font: 600 12px/1 var(--font); color: var(--ink-2); padding: 5px 9px; border-radius: 999px; border: 1px solid var(--line-2);
+  font-variant-numeric: tabular-nums; }
+
+.bar { height: 3px; margin: 11px 0 9px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: linear-gradient(90deg, #ff9a3c, var(--accent));
+  box-shadow: 0 0 10px rgba(250, 116, 18, 0.7); transition: width 0.5s var(--ease); }
+.hud.done .bar i { background: var(--green); box-shadow: 0 0 10px rgba(60, 207, 94, 0.6); }
+
+.steps { list-style: none; margin: 0; padding: 0; }
+.steps li { position: relative; display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; font-size: 12.5px; line-height: 1.4; color: var(--ink-3);
+  transition: color 0.2s; }
+.steps li .mark { flex: none; width: 16px; height: 16px; margin-top: 1px; border-radius: 50%; border: 1.5px solid var(--line-2); display: grid; place-items: center; }
+.steps li .txt { min-width: 0; }
+.steps li .sub { display: block; font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 250px; }
+.steps li.done { color: var(--ink-2); }
+.steps li.done .mark { border-color: var(--green); background: var(--green); }
+.steps li.done .mark::after { content: ""; width: 6px; height: 3px; border: solid var(--green-ink); border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.steps li.now { color: var(--ink); font-weight: 550; }
+.steps li.now .mark { border-color: var(--accent); border-top-color: transparent; animation: spin 0.9s linear infinite; box-shadow: 0 0 8px rgba(250, 116, 18, 0.5); }
+.steps li.now .sub { color: #ffb37a; font-weight: 450; }
+.steps li.fail .mark { border-color: var(--red); background: var(--red); }
+@keyframes spin { to { transform: rotate(360deg); } }
+.foot { margin-top: 6px; font-size: 10.5px; color: var(--ink-3); text-align: right; letter-spacing: 0.02em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud::before, .steps li.now .mark { animation: none !important; }
+}

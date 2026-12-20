@@ -150,7 +150,7 @@ const TOOLS = [
     description:
       "Ask the user one short question when the request is ambiguous or something needs their choice " +
       "(e.g. two contacts named Rahul). The task pauses until they answer. When there are choices (several contacts, files, " +
-      "suggestions), list them in options, e.g. ['Darshil Dhanani <darshil.d@gmail.com>', 'Darshil Patel <dp@college.edu>']; " +
+      "suggestions), list them in options, e.g. ['Rahul Sharma <rahul.s@example.com>', 'Rahul Verma <rv@college.edu>']; " +
       "the user can click one, say its number, or name it, and you get back which option they chose.",
     parameters: {
       type: "object",

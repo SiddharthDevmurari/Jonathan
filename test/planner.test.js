@@ -288,22 +288,22 @@ test("several Darshils → clickable options; the pick is remembered as the emai
   let asked = null;
   const { agent, model, store } = make([
     [{ name: "compose_email", args: { to_name: "darshil", subject: "Free tomorrow?", body: "Hi" } }],
-    [{ name: "ask_user", args: { question: "Which Darshil?", options: ["Darshil Dhanani <darshil.dhanani@gmail.com>", "Darshil Patel <dp@college.edu>"] } }],
+    [{ name: "ask_user", args: { question: "Which Darshil?", options: ["Darshil Shah <darshil.shah@example.com>", "Darshil Patel <dp@college.edu>"] } }],
     [{ name: "done", args: { summary: "Draft ready.", success: true } }],
-  ], { hand, ui: { ask: (q, opts) => { asked = { q, opts }; return "dhanani"; } } });
+  ], { hand, ui: { ask: (q, opts) => { asked = { q, opts }; return "shah"; } } });
   await agent.run("draft a mail to darshil");
   assert.equal(asked.opts.length, 2);
   const r = responses(model, 2)[0];
   assert.equal(r.chosen_number, 1);
-  assert.match(r.chosen, /darshil\.dhanani@gmail\.com/);
-  assert.ok(store.memory.some((m) => /Email contact: "darshil" is Darshil Dhanani <darshil\.dhanani@gmail\.com>/.test(m)));
+  assert.match(r.chosen, /darshil\.shah@example\.com/);
+  assert.ok(store.memory.some((m) => /Email contact: "darshil" is Darshil Shah <darshil\.shah@example\.com>/.test(m)));
 });
 
 test("a known address goes straight into the draft", async () => {
   const hand = new FakeHand({ tabs: GMAIL_TABS });
-  const { agent } = make([[{ name: "compose_email", args: { to: "Darshil Dhanani <darshil.dhanani@gmail.com>", subject: "Hi", body: "Hello" } }], [{ name: "done", args: { summary: "ok", success: true } }]], { hand });
+  const { agent } = make([[{ name: "compose_email", args: { to: "Darshil Shah <darshil.shah@example.com>", subject: "Hi", body: "Hello" } }], [{ name: "done", args: { summary: "ok", success: true } }]], { hand });
   await agent.run("mail darshil");
-  assert.equal(new URL(hand.done.find((d) => d.op === "launch").args).searchParams.get("to"), "darshil.dhanani@gmail.com");
+  assert.equal(new URL(hand.done.find((d) => d.op === "launch").args).searchParams.get("to"), "darshil.shah@example.com");
 });
 
 test("advice: read_page gives the model the page text, and show_answer reaches the screen", async () => {

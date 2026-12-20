@@ -35,13 +35,15 @@
       English, Hindi and Hinglish all work.</p>
     <div class="disclose">
       <b>What leaves this PC:</b> while I'm working on a request, a screenshot of the active screen, the names of its buttons, and your
-      voice command go to <b>Google Gemini</b>. Password fields are blacked out first. Nothing is sent while I'm idle. No telemetry.
+      voice command go to the AI service you choose (<b>Google Gemini</b> by default). Password fields are blacked out first. Nothing is sent while I'm idle. No telemetry.
       On Google's free plan, Google may use what you send to improve its products.
     </div>
     <div id="keyBlock">
-      <label>Gemini API key (free from <span class="link" data-url="https://aistudio.google.com/apikey">aistudio.google.com/apikey</span>)</label>
-      <div class="keyrow"><input id="keyIn" type="password" placeholder="AIza…" autocomplete="off"><button class="btn go" id="keySave">Save</button></div>
+      <label>API key. <b>Gemini is recommended</b>: free from <span class="link" data-url="https://aistudio.google.com/apikey">aistudio.google.com/apikey</span>.
+        Claude, OpenAI and OpenRouter keys work too, after Jonathan tests them.</label>
+      <div class="keyrow"><input id="keyIn" type="password" placeholder="AIza…  ·  sk-ant-…  ·  sk-…  ·  sk-or-…" autocomplete="off"><button class="btn go" id="keySave">Save</button></div>
       <div class="hint" id="keyMsg"></div>
+      <div class="keyrow" id="setupTestRow" hidden><button class="btn" id="setupTest">Run the test now</button></div>
     </div>
     <div class="setup-foot"><span class="hint" id="keysHint"></span><button class="btn go" id="setupOk">Got it</button></div>
   </div>
@@ -49,6 +51,7 @@
   <!-- settings -->
   <div class="panel" id="settings" hidden>
     <div class="set">
+      <div class="r"><span>All settings, people &amp; memory, activity</span><button class="btn" id="openHome">Open Jonathan app</button></div>
       <div class="r"><span>Ask before</span>
         <div class="seg" data-key="mode"><span data-v="careful">Risky steps</span><span data-v="handsfree">Hands-free</span><span data-v="everything">Every step</span></div></div>
       <div class="r sub"><span class="hint" id="modeHint"></span></div>
@@ -58,11 +61,13 @@
       <div class="r"><span>Plan first <small>(a second AI breaks new tasks into steps)</small></span><div class="tog" data-key="planner"></div></div>
       <div class="r"><span>Reply language</span>
         <div class="seg" data-key="language"><span data-v="auto">Auto</span><span data-v="hinglish">Hinglish</span><span data-v="english">English</span></div></div>
+      <div class="r"><span>AI service</span><select id="aiSel"></select></div>
+      <div class="r sub"><span class="hint" id="aiHint"></span><button class="btn" id="aiTest" hidden>Run the test</button></div>
       <div class="r"><span>Model</span><select id="model"></select></div>
       <div class="r"><span>Planner <small>(local models must pass a test first)</small></span><select id="plannerSel"></select></div>
       <div class="r sub"><span class="hint" id="plannerHint"></span><button class="btn" id="examBtn" hidden>Test it</button></div>
-      <div class="r"><span>Gemini key</span><span id="keyState" class="hint"></span></div>
-      <div class="r sub" id="keyEdit"><input id="keyIn2" type="password" placeholder="Paste a new key" autocomplete="off"><button class="btn" id="keySave2">Save</button><button class="btn" id="keyClear">Remove</button></div>
+      <div class="r"><span id="keyLabel">Gemini key</span><span id="keyState" class="hint"></span></div>
+      <div class="r sub" id="keyEdit"><input id="keyIn2" type="password" placeholder="Paste any key: Gemini, Claude, OpenAI, OpenRouter" autocomplete="off"><button class="btn" id="keySave2">Save</button><button class="btn" id="keyClear">Remove</button></div>
       <div class="r"><span>Start with Windows</span><div class="tog" data-key="startAtLogin"></div></div>
       <div class="r"><span>Shortcuts</span><span class="hint" id="hk"></span></div>
       <div class="mem"><div class="r"><span>Standing rules <small>(only approve a waiting card; never pay / delete / run)</small></span></div><ul id="rules"></ul></div>

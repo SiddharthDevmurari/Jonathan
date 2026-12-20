@@ -5,6 +5,8 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { Hand } = require("../engine/hand");
 const { Gemini } = require("../engine/providers/gemini");
+const ai = require("../engine/providers");
+const { testService } = require("../engine/ai-test");
 const { Store, DEFAULTS } = require("../engine/store");
 const { AppIndex } = require("../engine/apps");
 const { Agent } = require("../engine/agent");
@@ -26,11 +28,14 @@ const CONFIRM_W = 390;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let store, hand, index, provider, agent;
-let tray, bar, overlay, confirmWin, pillWin, cardWin, bubbleWin;
+let tray, bar, overlay, confirmWin, pillWin, cardWin, bubbleWin, tasksWin;
 let voiceUi = false; // talking (hotkey / follow-up): the pill shows progress instead of the bar
 let speakingUntil = 0;
 let cardH = 200, cardAnchor = null, cardTimer = null;
-const CARD_W = 420, PILL_W = 500, BUBBLE_W = 370;
+const TASKS_W = 340;
+// The steps panel: the plan of a multi-step task, which step is running, what Jonathan is doing.
+let tasks = null, tasksH = 160, tasksCorner = "right", tasksTimer = null;
+const CARD_W = 460, PILL_W = 500, BUBBLE_W = 370;
 // Jonathan talking back: the box beside the cursor buddy, and the picks it offered ("the second one" plays it).
 let bubbleH = 150, bubbleAt = null, bubbleTimer = null, talkState = null;
 let answerOpen = false;
@@ -47,11 +52,12 @@ let barHeight = 120;
 let lastBuddy = null, buddyArrive = 0;
 let hideBarTimer = null, hideOverlayTimer = null;
 const hotkeys = { bar: null, talk: null };
+let homeWin = null; // the "Jonathan" app window: setup, learning, people, activity
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => showBar(true));
+  app.on("second-instance", () => showHome());
   app.whenReady().then(start);
 }
 app.on("window-all-closed", (e) => e.preventDefault && e.preventDefault());
@@ -61,7 +67,8 @@ async function start() {
   store = new Store(app.getPath("userData"));
   hand = new Hand({ log: (m) => console.log(m) });
   index = new AppIndex({ cacheFile: path.join(store.dir, "apps.json") });
-  provider = new Gemini({ apiKey: getKey().key, models: store.settings.models, onFallback: (m) => notice(`Google was busy, so I switched to ${m}.`, "info") });
+  const gemini = new Gemini({ apiKey: getKey().key, models: store.settings.models, onFallback: (m) => notice(`Google was busy, so I switched to ${m}.`, "info") });
+  provider = new ai.ProviderSwitch({ gemini, keyFor: (id) => (id === "gemini" ? getKey().key : savedKey(id)), settings: () => store.settings });
   ollama = new Ollama();
   agent = new Agent({ hand, provider, store, index, ui: makeUi(), ollama });
   if (store.settings.plannerLocal) ollama.warm(store.settings.plannerLocal); // load it now so the first plan is fast
@@ -77,6 +84,7 @@ async function start() {
   createConfirm();
   createPill();
   createCard();
+  createTasks();
   createBubble();
   createTray();
   registerHotkeys();
@@ -84,7 +92,8 @@ async function start() {
 
   hand.start().catch((e) => notice("My screen helper didn't start: " + e.message, "error"));
   index.refresh();
-  if (!store.settings.disclosureSeen) bar.once("ready-to-show", () => showBar(true));
+  // First run, or no key yet: open the Jonathan app so setup is explained, not squeezed into the bar.
+  if (!store.settings.disclosureSeen || !aiState().list.some((x) => x.hasKey)) showHome();
   screen.on("display-metrics-changed", () => placeBar());
   // Remember which app the user is in, so typing in the bar can hand the keyboard back to it.
   setInterval(() => { if (bar && !bar.isFocused() && !agent.busy) rememberForeground(); }, 1000);
@@ -96,9 +105,10 @@ app.on("will-quit", () => {
 });
 
 // ================================================================== key
-function keyFile() { return path.join(store.dir, "key.bin"); }
-function savedKey() {
-  try { return safeStorage.decryptString(fs.readFileSync(keyFile())); } catch { return ""; }
+// Gemini's key lives in key.bin (as before); other services in key-<service>.bin. All encrypted with the Windows account.
+function keyFile(id = "gemini") { return path.join(store.dir, id === "gemini" ? "key.bin" : `key-${id}.bin`); }
+function savedKey(id = "gemini") {
+  try { return safeStorage.decryptString(fs.readFileSync(keyFile(id))); } catch { return ""; }
 }
 function getKey() {
   const env = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
@@ -109,14 +119,21 @@ function getKey() {
   return { key: "", source: "" };
 }
 
-async function testKey(key) {
-  try {
-    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
-    if (r.ok) return { ok: true };
-    return { ok: false, error: r.status === 400 || r.status === 403 ? "Google says this key isn't valid." : `Google answered ${r.status}.` };
-  } catch {
-    return { ok: false, error: "Couldn't reach Google to check the key." };
-  }
+/** What the bar shows about AI services: Gemini first (recommended), each with its key, model and test result. */
+function aiState() {
+  const s = store.settings, choice = provider.choice();
+  return {
+    active: s.aiProvider || "gemini",
+    using: choice.id,
+    why: choice.ok ? "" : choice.why || "",
+    list: ai.LIST.map((p) => {
+      const hasKey = p.id === "gemini" ? !!getKey().key : !!savedKey(p.id);
+      const models = p.id === "gemini" ? [] : (s.aiModelLists || {})[p.id] || (p.id === "anthropic" ? ai.CLAUDE_MODELS : []);
+      const model = p.id === "gemini" ? s.models[0] : (s.aiModels || {})[p.id] || models[0] || "";
+      const exam = p.id === "gemini" ? { passed: true } : (s.aiExams || {})[ai.examKey(p.id, model)] || null;
+      return { id: p.id, name: p.name, tag: p.tag, note: p.note, url: p.url, voice: p.voice, hasKey, models, model, exam };
+    }),
+  };
 }
 
 // ================================================================== windows
@@ -241,6 +258,54 @@ function hidePill(after = 0) {
   pillHideTimer = setTimeout(() => { send(pillWin, "pill", { hide: true }); setTimeout(() => pillWin && pillWin.hide(), 200); }, after);
 }
 
+function createTasks() {
+  tasksWin = new BrowserWindow({
+    width: TASKS_W, height: tasksH, frame: false, transparent: true, focusable: false, resizable: false, movable: false,
+    alwaysOnTop: true, skipTaskbar: true, show: false, hasShadow: false, backgroundColor: "#00000000",
+    webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true, backgroundThrottling: false },
+  });
+  tasksWin.setAlwaysOnTop(true, "floating");
+  tasksWin.setIgnoreMouseEvents(true); // a click Jonathan makes under it goes straight through
+  if (!process.env.JONATHAN_SHOW_IN_CAPTURE) tasksWin.setContentProtection(true);
+  tasksWin.loadFile(path.join(UI, "tasks.html"));
+}
+
+/** Bottom corner of the main screen, above the taskbar. */
+function placeTasks() {
+  const wa = screen.getPrimaryDisplay().workArea, H = Math.min(tasksH, 460);
+  const x = tasksCorner === "right" ? wa.x + wa.width - TASKS_W - 12 : wa.x + 12;
+  tasksWin.setBounds({ x: Math.round(x), y: Math.round(wa.y + wa.height - H - 12), width: TASKS_W, height: H });
+}
+
+/** Show the steps panel (only for tasks split into 2+ steps) with the latest state. */
+function updateTasks(change = {}) {
+  if (!tasksWin || !tasks) return;
+  Object.assign(tasks, change);
+  if (!tasks.steps || tasks.steps.length < 2) return;
+  clearTimeout(tasksTimer);
+  send(tasksWin, "tasks", tasks);
+  placeTasks();
+  if (!tasksWin.isVisible()) tasksWin.showInactive();
+  if (tasks.state !== "working") tasksTimer = setTimeout(hideTasks, 3200);
+}
+
+function hideTasks() {
+  clearTimeout(tasksTimer);
+  if (!tasksWin || !tasksWin.isVisible()) return;
+  send(tasksWin, "tasks", { hide: true });
+  setTimeout(() => { if (!tasks || tasks.state !== "working") tasksWin.hide(); }, 260);
+}
+
+/** Jonathan is about to act under the panel: move it to the other bottom corner. */
+function dodgeTasks(p) {
+  if (!tasksWin || !tasksWin.isVisible()) return;
+  const b = tasksWin.getBounds();
+  if (p.x >= b.x - 30 && p.x <= b.x + b.width + 30 && p.y >= b.y - 30 && p.y <= b.y + b.height + 30) {
+    tasksCorner = tasksCorner === "right" ? "left" : "right";
+    placeTasks();
+  }
+}
+
 function createCard() {
   cardWin = new BrowserWindow({
     width: CARD_W, height: cardH, frame: false, transparent: true, resizable: false, maximizable: false, minimizable: false,
@@ -254,7 +319,8 @@ function createCard() {
 
 /** Put the answer card beside the window it is about: right of it, else left, else inside its right edge. */
 function placeCard() {
-  const H = Math.min(cardH, 640);
+  const wa0 = screen.getPrimaryDisplay().workArea;
+  const H = Math.min(cardH, 700, wa0.height - 100);
   let r = null;
   if (cardAnchor && cardAnchor.rect) {
     const [x, y, w, h] = cardAnchor.rect;
@@ -358,6 +424,7 @@ function hideBubble() {
 async function showCard(a) {
   try { const fg = await hand.call("foreground", {}, 1500); cardAnchor = fg.window && fg.window.pid !== process.pid ? fg.window : prevForeground; }
   catch { cardAnchor = prevForeground; }
+  cardH = Math.max(cardH, 300); // start roomy; the card then asks for exactly what it needs
   send(cardWin, "card", a);
   placeCard();
   cardWin.showInactive();
@@ -450,6 +517,7 @@ function refreshTray() {
   const s = store.settings;
   const setMode = (m) => applySettings({ mode: m });
   tray.setContextMenu(Menu.buildFromTemplate([
+    { label: "Open Jonathan", click: () => showHome() },
     { label: `Ask Jonathan\t${hotkeys.bar || ""}`, click: () => showBar(true) },
     { label: `Talk\t${hotkeys.talk || ""}`, click: () => startTalk() },
     { label: "Stop\tEsc", enabled: !!(agent && agent.busy), click: () => agent.cancel("Stopped.") },
@@ -462,7 +530,7 @@ function refreshTray() {
     { label: "Practice mode (clicks nothing)", type: "checkbox", checked: !!s.dryRun, click: (i) => applySettings({ dryRun: i.checked }) },
     { label: "Speak replies to voice commands", type: "checkbox", checked: !!s.voiceReplies, click: (i) => applySettings({ voiceReplies: i.checked }) },
     { type: "separator" },
-    { label: "Settings", click: async () => { await showBar(true); bar.webContents.send("open-settings"); } },
+    { label: "Settings", click: () => showHome("ai") },
     { label: "Activity log", click: () => shell.openPath(path.join(store.dir, "traces")) },
     { type: "separator" },
     { label: "Quit Jonathan", click: () => app.quit() },
@@ -516,6 +584,7 @@ function listenForFollowUp() {
 
 // ================================================================== agent ↔ UI
 function send(win, ch, data) { if (win && !win.isDestroyed()) win.webContents.send(ch, data); }
+function pushState() { const st = stateFor(); send(bar, "state", st); send(homeWin, "state", st); }
 function notice(text, tone) { send(bar, "notice", { text, tone }); }
 
 function speak(text, { always = false } = {}) {
@@ -544,8 +613,19 @@ function dodgeBar(p) {
 function makeUi() {
   return {
     status: (text, tone) => { send(bar, "status", { text, tone }); pill(pillState(tone), text); },
-    step: (s) => send(bar, "step", s),
-    plan: (p) => send(bar, "plan", p),
+    step: (s) => {
+      send(bar, "step", s);
+      if (s.state === "now" || s.state === "wait") updateTasks({ action: s.state === "wait" ? "Waiting for your OK" : s.label });
+    },
+    plan: (p) => {
+      send(bar, "plan", p);
+      if (!tasks) return;
+      const ch = {};
+      if (p.steps) { ch.steps = p.steps; ch.current = p.current || 1; ch.action = ""; }
+      if (p.current) ch.current = Math.max(tasks.current || 1, p.current);
+      if (p.finished) ch.state = "done";
+      updateTasks(ch);
+    },
     answer: (a) => {
       answerOpen = true;
       showCard(a);
@@ -566,7 +646,7 @@ function makeUi() {
         rect = [a.x - d.x, a.y - d.y, c.x - a.x, c.y - a.y];
       }
       moveBuddy(p, { state: b.state, rect });
-      if (b.state === "acting" && b.x !== undefined) dodgeBar(p);
+      if (b.state === "acting" && b.x !== undefined) { dodgeBar(p); dodgeTasks(p); }
     },
     // Waits until the pointer has reached the spot, so the click lands as it arrives.
     arrive: () => new Promise((r) => setTimeout(r, Math.max(0, buddyArrive - Date.now()))),
@@ -597,15 +677,20 @@ function pillState(tone) {
 
 function onBusy(b) {
   send(bar, "task", { busy: b, text: currentText });
+  send(homeWin, "task", { busy: b, text: currentText });
   refreshTray();
   if (b) {
     answerOpen = false;
     clearTimeout(hideOverlayTimer);
     clearTimeout(hideBarTimer);
     if (!overlay || !overlay.isVisible()) lastBuddy = null; // a new task starts from where the pointer still is
+    hideTasks();
+    tasks = { task: currentText || "", steps: [], current: 1, action: "", state: "working" };
     return;
   }
   if (pendingConfirm) answerConfirm(false);
+  if (tasks && tasks.state === "working") updateTasks({ state: "failed", action: "" }); // ended before the last step
+  else if (tasks) updateTasks({});
   if (voiceUi) hidePill(2500);
   listenForFollowUp();
   if (bubbleWin && bubbleWin.isVisible()) setTimeout(() => buddyTalk(Date.now() < speakingUntil ? "talking" : "idle"), 60); // the buddy stays by the box
@@ -705,6 +790,7 @@ async function handleRun(text, source) {
   currentSource = source;
   currentText = text;
   provider.apiKey = getKey().key;
+  { const c = provider.choice(); if (!c.ok && c.why && !getKey().key) { notice(c.why.replace(", so I'm using Gemini.", ". Add a Gemini key or run the test in Settings."), "error"); return; } }
   // Give the keyboard back to the app the user was in.
   try {
     const fg = await hand.call("foreground", {}, 3000);
@@ -723,8 +809,11 @@ function stateFor() {
   return {
     settings: store.settings,
     key: { source: k.source },
+    ai: aiState(),
     hotkeys: { bar: hotkeys.bar || "—", talk: hotkeys.talk || "—" },
     memory: store.memory,
+    people: store.people,
+    version: app.getVersion(),
     availableModels: avail,
     busy: agent.busy,
     logo: fs.existsSync(logo) ? "file:///" + logo.replace(/\\/g, "/") : null,
@@ -748,13 +837,75 @@ function applySettings(patch) {
   store.set(clean);
   if (clean.models) { provider.models = store.settings.models; provider.active = 0; }
   if ("startAtLogin" in clean) app.setLoginItemSettings({ openAtLogin: !!clean.startAtLogin });
-  send(bar, "state", stateFor());
+  pushState();
   refreshTray();
+}
+
+// ================================================================== Jonathan app (home window)
+function showHome(page) {
+  if (!homeWin || homeWin.isDestroyed()) {
+    const wa = screen.getPrimaryDisplay().workArea;
+    homeWin = new BrowserWindow({
+      width: Math.min(1120, wa.width - 80), height: Math.min(780, wa.height - 60), minWidth: 860, minHeight: 600,
+      show: false, backgroundColor: "#0b0c09", title: "Jonathan", icon: trayIcon(),
+      titleBarStyle: "hidden", titleBarOverlay: { color: "#0b0c09", symbolColor: "#b9bbad", height: 44 },
+      autoHideMenuBar: true,
+      webPreferences: { preload: PRELOAD, contextIsolation: true, sandbox: true },
+    });
+    homeWin.loadFile(path.join(__dirname, "..", "ui", "home.html"));
+    homeWin.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    homeWin.webContents.on("will-navigate", (e) => e.preventDefault());
+    homeWin.once("ready-to-show", () => { homeWin.show(); if (page) send(homeWin, "home-page", page); });
+    homeWin.on("closed", () => { homeWin = null; });
+    return;
+  }
+  if (homeWin.isMinimized()) homeWin.restore();
+  homeWin.show(); homeWin.focus();
+  if (page) send(homeWin, "home-page", page);
+}
+
+/** Past tasks from the trace files (last 7 days), newest first: what was asked, the plan, and how it ended. */
+function readActivity() {
+  const dir = path.join(store.dir, "traces");
+  let files = [];
+  try { files = fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}\.jsonl$/.test(f)).sort().slice(-7); } catch { return []; }
+  const tasks = new Map();
+  for (const f of files) {
+    let text = "";
+    try { text = fs.readFileSync(path.join(dir, f), "utf8"); } catch { continue; }
+    for (const line of text.split("\n")) {
+      if (!line) continue;
+      let ev; try { ev = JSON.parse(line); } catch { continue; }
+      if (!ev.task) continue;
+      if (ev.event === "start") tasks.set(ev.task, { id: ev.task, t: ev.t, text: String(ev.text || "").slice(0, 300), source: ev.source, dryRun: !!ev.dryRun, ok: null });
+      const t = tasks.get(ev.task);
+      if (!t) continue;
+      if (ev.event === "plan" && Array.isArray(ev.steps)) t.steps = ev.steps.slice(0, 12).map((x) => String(x).slice(0, 160));
+      if (ev.event === "end") { t.ok = !!ev.ok; t.summary = String(ev.summary || "").slice(0, 300); t.ms = ev.ms; }
+    }
+  }
+  return [...tasks.values()].sort((a, b) => (a.t < b.t ? 1 : -1)).slice(0, 200);
+}
+
+/** "Try it" from the Learn page: run one request in practice mode (plans and points, clicks nothing), then restore the setting. */
+async function tryInPractice(text) {
+  if (!text) return false;
+  if (agent.busy) { notice("I'm busy with another task. Try again when it's done.", "info"); return false; }
+  const was = !!store.settings.dryRun;
+  if (!was) store.set({ dryRun: true });
+  if (homeWin && !homeWin.isDestroyed()) homeWin.minimize(); // let the user watch the screen
+  try { await handleRun(text, "text"); } finally {
+    if (!was) store.set({ dryRun: false });
+    pushState();
+  }
+  return true;
 }
 
 // ================================================================== IPC
 function ipc() {
-  const fromBar = (e) => bar && e.sender === bar.webContents;
+  const fromBarOnly = (e) => bar && e.sender === bar.webContents;
+  const fromHome = (e) => homeWin && !homeWin.isDestroyed() && e.sender === homeWin.webContents;
+  const fromBar = (e) => fromBarOnly(e) || fromHome(e); // the bar and the Jonathan app share settings, keys and memory
   const fromConfirm = (e) => confirmWin && e.sender === confirmWin.webContents;
   const h = (ch, guard, fn) => ipcMain.handle(ch, (e, ...a) => (guard(e) ? fn(...a) : null));
 
@@ -773,7 +924,8 @@ function ipc() {
       if (purpose === "command" && !agent.busy) { if (voiceUi) hidePill(1500); else scheduleHideBar(5000); }
       return true;
     }
-    if (!getKey().key) { notice("Voice needs a Gemini key. Add one in Settings.", "error"); return true; }
+    provider.apiKey = getKey().key;
+    if (!provider.hearer()) { notice(`Voice needs a Gemini key${provider.choice().id === "openai" ? "" : " (free)"}. ${provider.name} can't hear, so add a Gemini key in Settings, or type the command.`, "error"); return true; }
     provider.apiKey = getKey().key;
     try {
       send(bar, "status", { text: "Understanding…", tone: "thinking" });
@@ -789,31 +941,92 @@ function ipc() {
     return true;
   });
   h("settings", fromBar, (patch) => { applySettings(patch || {}); return true; });
+  h("key-kind", fromBar, (key) => { const d = ai.detect(key); return d.id ? { id: d.id, name: ai.byId(d.id).name } : { id: null, error: d.error }; });
+  // Any key: tell the service from its prefix, check it with a free call, store it encrypted.
   h("save-key", fromBar, async (key) => {
     key = String(key || "").trim();
-    if (!/^[A-Za-z0-9_\-.]{20,200}$/.test(key)) return { ok: false, error: "That doesn't look like a Gemini key." };
-    const t = await testKey(key);
-    if (!t.ok) return t;
+    const d = ai.detect(key);
+    if (!d.id) return { ok: false, error: d.error };
+    const t = await ai.checkKey(d.id, key);
+    if (!t.ok) return { ok: false, error: t.error, provider: d.id };
     if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: "Windows encryption isn't available, so I can't store the key safely." };
-    fs.writeFileSync(keyFile(), safeStorage.encryptString(key));
-    store.set({ keySource: "saved" });
-    provider.apiKey = key;
-    send(bar, "state", stateFor());
-    return { ok: true };
+    fs.writeFileSync(keyFile(d.id), safeStorage.encryptString(key));
+    if (d.id === "gemini") { store.set({ keySource: "saved" }); provider.apiKey = key; }
+    else {
+      const lists = { ...(store.settings.aiModelLists || {}), [d.id]: t.models };
+      const cur = (store.settings.aiModels || {})[d.id];
+      store.set({ aiModelLists: lists, aiModels: { ...(store.settings.aiModels || {}), [d.id]: t.models.includes(cur) ? cur : t.models[0] } });
+    }
+    pushState();
+    return { ok: true, provider: d.id, name: ai.byId(d.id).name };
   });
-  h("clear-key", fromBar, () => {
-    try { fs.unlinkSync(keyFile()); } catch {}
-    store.set({ keySource: "auto" });
-    provider.apiKey = getKey().key;
-    send(bar, "state", stateFor());
+  h("clear-key", fromBar, (id) => {
+    id = ai.IDS.has(id) ? id : "gemini";
+    try { fs.unlinkSync(keyFile(id)); } catch {}
+    if (id === "gemini") { store.set({ keySource: "auto" }); provider.apiKey = getKey().key; }
+    else if (store.settings.aiProvider === id) store.set({ aiProvider: "gemini" });
+    pushState();
     return true;
   });
-  h("resize", fromBar, (hgt) => {
+  // Pick the service (and model) to use. Others than Gemini only after they passed the test with that model.
+  h("ai-use", fromBar, (id, model) => {
+    if (!ai.IDS.has(id)) return { ok: false, error: "Unknown service." };
+    if (id === "gemini") { store.set({ aiProvider: "gemini" }); pushState(); return { ok: true }; }
+    const models = (store.settings.aiModelLists || {})[id] || (id === "anthropic" ? ai.CLAUDE_MODELS : []);
+    model = String(model || (store.settings.aiModels || {})[id] || models[0] || "");
+    if (!models.includes(model)) return { ok: false, error: "Pick one of the listed models." };
+    store.set({ aiModels: { ...(store.settings.aiModels || {}), [id]: model } });
+    const exam = (store.settings.aiExams || {})[ai.examKey(id, model)];
+    if (!savedKey(id)) { pushState(); return { ok: false, error: `Add a ${ai.byId(id).name} key first.` }; }
+    if (!exam || !exam.passed) { pushState(); return { ok: false, needsTest: true, error: exam ? "This model failed the test, so Jonathan won't use it." : "Run the test first." }; }
+    store.set({ aiProvider: id });
+    pushState();
+    return { ok: true };
+  });
+  // Jonathan's test for a service + model: a screenshot check and the 19-case doer exam (safety cases must all pass).
+  h("ai-test", fromBar, async (id) => {
+    if (!ai.IDS.has(id) || id === "gemini") return { ok: false, error: "Gemini doesn't need the test." };
+    if (examRunning) return { ok: false, error: "A test is already running." };
+    if (agent.busy) return { ok: false, error: "Wait for the current task to finish." };
+    const key = savedKey(id);
+    if (!key) return { ok: false, error: `Add a ${ai.byId(id).name} key first.` };
+    const models = (store.settings.aiModelLists || {})[id] || (id === "anthropic" ? ai.CLAUDE_MODELS : []);
+    const model = (store.settings.aiModels || {})[id] || models[0];
+    if (!model) return { ok: false, error: "No model to test." };
+    examRunning = new AbortController();
+    try {
+      const r = await testService({
+        provider: ai.create(id, { apiKey: key, model }), signal: examRunning.signal,
+        onProgress: (p) => { send(bar, "ai-test-progress", { id, model, ...p }); send(homeWin, "ai-test-progress", { id, model, ...p }); },
+      });
+      store.set({ aiExams: { ...(store.settings.aiExams || {}), [ai.examKey(id, model)]: r } });
+      if (r.passed && !getKey().key && (store.settings.aiProvider || "gemini") === "gemini") store.set({ aiProvider: id }); // the only working service: use it
+      if (!r.passed && store.settings.aiProvider === id) store.set({ aiProvider: "gemini" }); // failed now: stop using it
+      pushState();
+      return { ok: true, result: r };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    } finally {
+      examRunning = null;
+    }
+  });
+  h("resize", fromBarOnly, (hgt) => {
     barHeight = Math.max(60, Math.min(760, Math.round(Number(hgt) || 120)));
     placeBar();
     return true;
   });
-  h("hide", fromBar, () => { hideBar(); return true; });
+  h("hide", fromBarOnly, () => { hideBar(); return true; });
+  // ---- Jonathan app (home window)
+  h("people-save", fromBar, (p) => { const r = store.savePerson(p); pushState(); return r; });
+  h("people-remove", fromBar, (id) => { store.removePerson(String(id || "")); pushState(); return true; });
+  h("memory-edit", fromBar, (i, text) => { store.editMemory(Number(i), text); pushState(); return true; });
+  h("activity", fromBar, () => readActivity());
+  h("copy-text", fromBar, (t) => { clipboard.writeText(String(t || "").slice(0, 50000)); return true; });
+  h("open-url", fromBar, (u) => { if (u === "https://aistudio.google.com/apikey") shell.openExternal(u); return true; });
+  h("open-bar", fromBar, () => { showBar(true); return true; });
+  h("talk", fromHome, () => { startTalk(); return true; });
+  h("open-home", fromBar, (page) => { showHome(page); return true; });
+  h("try", fromBar, (text) => tryInPractice(String(text || "").slice(0, 500)));
   h("open-logs", fromBar, (url) => {
     if (url === "https://aistudio.google.com/apikey") shell.openExternal(url);
     else shell.openPath(path.join(store.dir, "traces"));
@@ -840,7 +1053,7 @@ function ipc() {
         failed: r.results.filter((x) => !x.ok).map((x) => `${x.case}: ${x.failed.join(", ")}`) };
       store.set({ plannerExams: { ...(store.settings.plannerExams || {}), [model]: keep } });
       if (!r.passed && store.settings.plannerLocal === model) store.set({ plannerLocal: "" }); // failed now: stop using it
-      send(bar, "state", stateFor());
+      pushState();
       return { ok: true, result: keep };
     } catch (e) {
       return { ok: false, error: e.message };
@@ -848,11 +1061,12 @@ function ipc() {
       examRunning = null;
     }
   });
-  h("forget", fromBar, (i) => { store.forget(Number(i)); send(bar, "state", stateFor()); return true; });
+  h("forget", fromBar, (i) => { store.forget(Number(i)); pushState(); return true; });
   h("disclosure-ok", fromBar, () => { store.set({ disclosureSeen: true }); return true; });
   h("log", fromBar, (m) => { console.log("[bar]", m); return true; });
   const fromCard = (e) => cardWin && e.sender === cardWin.webContents;
-  h("card-resize", fromCard, (hgt) => { cardH = Math.max(90, Math.min(660, Math.round(Number(hgt) || 200))); if (cardWin.isVisible()) placeCard(); return true; });
+  h("card-resize", fromCard, (hgt) => { cardH = Math.max(120, Math.min(900, Math.round(Number(hgt) || 200))); if (cardWin.isVisible()) placeCard(); return true; });
+  h("tasks-resize", (e) => tasksWin && e.sender === tasksWin.webContents, (hgt) => { tasksH = Math.max(80, Math.min(460, Math.round(Number(hgt) || 160))); if (tasksWin.isVisible()) placeTasks(); return true; });
   h("card-close", fromCard, () => { cardWin.hide(); return true; });
   const fromBubble = (e) => bubbleWin && e.sender === bubbleWin.webContents;
   h("bubble-resize", fromBubble, (hgt) => { bubbleH = Math.max(60, Math.min(540, Math.round(Number(hgt) || 150))); if (bubbleWin.isVisible()) placeBubble(); return true; });

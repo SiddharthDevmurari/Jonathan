@@ -3,7 +3,15 @@
 const J = window.jonathan;
 const $ = (id) => document.getElementById(id);
 let raw = "";
-new ResizeObserver(() => J.invoke("card-resize", Math.ceil(document.body.scrollHeight))).observe(document.body);
+// Ask for the height the whole answer needs. The card is capped to the window, so measuring the page
+// would only report the current (maybe tiny) window and the card could never grow.
+let lastH = 0;
+function fit() {
+  const card = $("card"), head = card.querySelector(".h"), body = $("body");
+  const h = Math.ceil(head.offsetHeight + body.scrollHeight + 2 + 20); // borders + page padding
+  if (Math.abs(h - lastH) > 2) { lastH = h; J.invoke("card-resize", h); }
+}
+new ResizeObserver(fit).observe(document.body);
 
 function inline(el, text) {
   text.split(/(\*\*[^*]+\*\*)/).forEach((part) => {
@@ -38,6 +46,7 @@ J.on("card", ({ title, text }) => {
   typing = setInterval(() => {
     n = Math.min(words.length, n + 6);
     render(words.slice(0, n).join(""));
+    fit();
     if (n >= words.length) { clearInterval(typing); $("body").classList.remove("streaming"); }
   }, 30);
   $("copy").textContent = "Copy";

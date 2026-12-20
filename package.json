@@ -1,7 +1,7 @@
 {
   "name": "jonathan",
   "productName": "Jonathan",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Talk to your PC. Jonathan sees the screen and does it: open any app, click, type, search, in English, Hindi or Hinglish.",
   "main": "src/main/main.js",
   "license": "MIT",
@@ -89,5 +89,8 @@
         "releaseType": "draft"
       }
     ]
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0"
   }
 }

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 300" width="1280" height="300" font-family="'Segoe UI Variable Display','Segoe UI',Inter,-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,'Nirmala UI','Noto Sans Devanagari',sans-serif" role="img" aria-label="How Jonathan works: you ask, it plans, it looks, it acts, it checks. Esc stops it any time.">
+<rect x="0.5" y="0.5" width="1279" height="299" rx="28" fill="#0b0c09" stroke="#ffffff" stroke-opacity="0.08"/>
+<line x1="148" y1="112" x2="1132" y2="112" stroke="#ffffff" stroke-opacity="0.12" stroke-width="2" stroke-dasharray="2 8" stroke-linecap="round"/>
+<line x1="148" y1="112" y2="112" stroke="#3ccf5e" stroke-width="3" stroke-linecap="round"><animate attributeName="x2" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.0500;0.7000;0.8750;0.9375;1.0000" values="148;148;1132;1132;148;148" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.8750;0.9250;1.0000" values="1;1;0;0" /></line>
+<circle cx="148" cy="112" r="34" fill="#14150f" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="148" cy="112" r="34" fill="#3ccf5e" fill-opacity="0.12" stroke="#3ccf5e" stroke-width="2.5"><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.0438;0.0688;0.8750;0.9250;1.0000" values="0;0;1;1;0;0" /></circle>
+<circle cx="148" cy="112" fill="none" stroke="#3ccf5e" stroke-width="2"><animate attributeName="r" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.0500;0.1375;1.0000" values="34;34;54;54" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.0488;0.0500;0.1375;1.0000" values="0;0;0.7;0;0" /></circle>
+<text x="148" y="121" font-size="26" font-weight="700" fill="#f4f3ea" text-anchor="middle">1</text>
+<text x="148" y="192" font-size="22" font-weight="700" fill="#f4f3ea" text-anchor="middle">You ask</text>
+<text x="148" y="222" font-size="15" fill="#8a8d7e" text-anchor="middle">Type with Alt+J</text>
+<text x="148" y="244" font-size="15" fill="#8a8d7e" text-anchor="middle">or just talk (Alt+K)</text>
+<circle cx="394" cy="112" r="34" fill="#14150f" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="394" cy="112" r="34" fill="#3ccf5e" fill-opacity="0.12" stroke="#3ccf5e" stroke-width="2.5"><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.2063;0.2313;0.8750;0.9250;1.0000" values="0;0;1;1;0;0" /></circle>
+<circle cx="394" cy="112" fill="none" stroke="#3ccf5e" stroke-width="2"><animate attributeName="r" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.2125;0.3000;1.0000" values="34;34;54;54" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.2113;0.2125;0.3000;1.0000" values="0;0;0.7;0;0" /></circle>
+<text x="394" y="121" font-size="26" font-weight="700" fill="#f4f3ea" text-anchor="middle">2</text>
+<text x="394" y="192" font-size="22" font-weight="700" fill="#f4f3ea" text-anchor="middle">It plans</text>
+<text x="394" y="222" font-size="15" fill="#8a8d7e" text-anchor="middle">Splits the request</text>
+<text x="394" y="244" font-size="15" fill="#8a8d7e" text-anchor="middle">into short steps</text>
+<circle cx="640" cy="112" r="34" fill="#14150f" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="640" cy="112" r="34" fill="#3ccf5e" fill-opacity="0.12" stroke="#3ccf5e" stroke-width="2.5"><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.3688;0.3937;0.8750;0.9250;1.0000" values="0;0;1;1;0;0" /></circle>
+<circle cx="640" cy="112" fill="none" stroke="#3ccf5e" stroke-width="2"><animate attributeName="r" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.3750;0.4625;1.0000" values="34;34;54;54" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.3738;0.3750;0.4625;1.0000" values="0;0;0.7;0;0" /></circle>
+<text x="640" y="121" font-size="26" font-weight="700" fill="#f4f3ea" text-anchor="middle">3</text>
+<text x="640" y="192" font-size="22" font-weight="700" fill="#f4f3ea" text-anchor="middle">It looks</text>
+<text x="640" y="222" font-size="15" fill="#8a8d7e" text-anchor="middle">Screenshot plus every</text>
+<text x="640" y="244" font-size="15" fill="#8a8d7e" text-anchor="middle">button, read by Windows</text>
+<circle cx="886" cy="112" r="34" fill="#14150f" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="886" cy="112" r="34" fill="#3ccf5e" fill-opacity="0.12" stroke="#3ccf5e" stroke-width="2.5"><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.5313;0.5563;0.8750;0.9250;1.0000" values="0;0;1;1;0;0" /></circle>
+<circle cx="886" cy="112" fill="none" stroke="#3ccf5e" stroke-width="2"><animate attributeName="r" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.5375;0.6250;1.0000" values="34;34;54;54" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.5363;0.5375;0.6250;1.0000" values="0;0;0.7;0;0" /></circle>
+<text x="886" y="121" font-size="26" font-weight="700" fill="#f4f3ea" text-anchor="middle">4</text>
+<text x="886" y="192" font-size="22" font-weight="700" fill="#f4f3ea" text-anchor="middle">It acts</text>
+<text x="886" y="222" font-size="15" fill="#8a8d7e" text-anchor="middle">Its own orange pointer;</text>
+<text x="886" y="244" font-size="15" fill="#8a8d7e" text-anchor="middle">your mouse stays put</text>
+<circle cx="1132" cy="112" r="34" fill="#14150f" stroke="#ffffff" stroke-opacity="0.14" stroke-width="2"/>
+<circle cx="1132" cy="112" r="34" fill="#3ccf5e" fill-opacity="0.12" stroke="#3ccf5e" stroke-width="2.5"><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.6938;0.7188;0.8750;0.9250;1.0000" values="0;0;1;1;0;0" /></circle>
+<circle cx="1132" cy="112" fill="none" stroke="#3ccf5e" stroke-width="2"><animate attributeName="r" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.7000;0.7875;1.0000" values="34;34;54;54" /><animate attributeName="opacity" dur="8.0s" repeatCount="indefinite" keyTimes="0.0000;0.6988;0.7000;0.7875;1.0000" values="0;0;0.7;0;0" /></circle>
+<text x="1132" y="121" font-size="26" font-weight="700" fill="#f4f3ea" text-anchor="middle">5</text>
+<text x="1132" y="192" font-size="22" font-weight="700" fill="#f4f3ea" text-anchor="middle">It checks</text>
+<text x="1132" y="222" font-size="15" fill="#8a8d7e" text-anchor="middle">Did the screen change?</text>
+<text x="1132" y="244" font-size="15" fill="#8a8d7e" text-anchor="middle">Risky step? It asks you</text>
+<text x="640.0" y="278" font-size="14" fill="#8a8d7e" text-anchor="middle">Press <tspan fill="#f2c418" font-weight="700">Esc</tspan> or move your mouse and it stops at once.</text>
+</svg>

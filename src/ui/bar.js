@@ -170,18 +170,7 @@ function applyState(s) {
     seg.querySelectorAll("span").forEach((sp) => sp.classList.toggle("on", st[seg.dataset.key] === sp.dataset.v));
   });
   document.querySelectorAll(".tog").forEach((t) => t.classList.toggle("on", !!st[t.dataset.key]));
-  const sel = $("model");
-  sel.innerHTML = "";
-  for (const m of s.availableModels) {
-    const o = document.createElement("option");
-    o.value = m; o.textContent = m + (m === s.availableModels[0] ? " (default, fastest)" : "");
-    o.selected = m === st.models[0];
-    sel.appendChild(o);
-  }
-  const ks = $("keyState");
-  ks.textContent = s.key.source === "env" ? "from GEMINI_API_KEY ✓" : s.key.source === "saved" ? "saved on this PC ✓" : "missing: add one";
-  ks.className = "hint " + (s.key.source ? "ok" : "bad");
-  $("keyClear").hidden = s.key.source !== "saved";
+  renderAi();
   $("hk").textContent = `${s.hotkeys.bar} type · ${s.hotkeys.talk} talk · Esc stop`;
   ask.placeholder = busy ? ask.placeholder : `Ask Jonathan…   (${s.hotkeys.talk} to talk)`;
   const rules = $("rules");
@@ -207,8 +196,9 @@ function applyState(s) {
   renderPlanner();
   if (!s.settings.disclosureSeen) {
     togglePanel("setup", true);
+    const anyKey = s.ai.list.some((p) => p.hasKey);
     $("keyBlock").hidden = !!s.key.source;
-    $("keysHint").textContent = s.key.source === "env" ? "Using your GEMINI_API_KEY." : s.key.source ? "Key saved." : "Without a key only quick commands work.";
+    $("keysHint").textContent = s.key.source === "env" ? "Using your GEMINI_API_KEY." : anyKey ? "Key saved." : "Without a key only quick commands work.";
   }
 }
 document.querySelectorAll(".seg").forEach((seg) => {
@@ -217,8 +207,99 @@ document.querySelectorAll(".seg").forEach((seg) => {
 document.querySelectorAll(".tog").forEach((t) => (t.onclick = () => J.invoke("settings", { [t.dataset.key]: !state.settings[t.dataset.key] })));
 $("model").onchange = (e) => {
   const m = e.target.value;
-  J.invoke("settings", { models: [m, ...state.availableModels.filter((x) => x !== m)] });
+  if (aiView === "gemini") J.invoke("settings", { models: [m, ...state.availableModels.filter((x) => x !== m)] });
+  else J.invoke("ai-use", aiView, m);
 };
+
+// AI service: Gemini first and recommended; any other only after it passes Jonathan's test with your key.
+let aiView = null, aiTesting = null;
+const aiInfo = (id) => state.ai.list.find((p) => p.id === id);
+function aiLabel(p) {
+  if (p.id === "gemini") return `${p.name}  ·  Recommended, free`;
+  if (!p.hasKey) return `${p.name}  ·  needs a key`;
+  if (!p.exam) return `${p.name}  ·  test needed`;
+  return `${p.name}  ·  ${p.exam.passed ? "passed the test ✓" : "failed the test"}`;
+}
+function renderAi() {
+  const a = state.ai;
+  if (!aiView || !aiInfo(aiView)) aiView = a.active;
+  const p = aiInfo(aiView);
+  const sel = $("aiSel");
+  sel.innerHTML = "";
+  for (const x of a.list) {
+    const o = document.createElement("option");
+    o.value = x.id; o.textContent = aiLabel(x); o.selected = x.id === aiView;
+    sel.appendChild(o);
+  }
+  // Model list for the service being looked at.
+  const ms = $("model");
+  ms.innerHTML = "";
+  const list = p.id === "gemini" ? state.availableModels : p.models;
+  const cur = p.id === "gemini" ? state.settings.models[0] : p.model;
+  for (const m of list) {
+    const o = document.createElement("option");
+    o.value = m; o.textContent = m + (p.id === "gemini" && m === state.availableModels[0] ? " (default, fastest)" : "");
+    o.selected = m === cur;
+    ms.appendChild(o);
+  }
+  ms.disabled = !list.length;
+  // Key row for that service.
+  $("keyLabel").textContent = p.id === "gemini" ? "Gemini key" : `${p.name} key`;
+  const ks = $("keyState");
+  if (p.id === "gemini") ks.textContent = state.key.source === "env" ? "from GEMINI_API_KEY ✓" : state.key.source === "saved" ? "saved on this PC ✓" : "missing: add one";
+  else ks.textContent = p.hasKey ? "saved on this PC ✓" : "missing: paste one below";
+  ks.className = "hint " + ((p.id === "gemini" ? state.key.source : p.hasKey) ? "ok" : "bad");
+  $("keyClear").hidden = p.id === "gemini" ? state.key.source !== "saved" : !p.hasKey;
+  if (!aiTesting) aiHintFor(p);
+}
+function aiHintFor(p) {
+  const h = $("aiHint"), b = $("aiTest"), a = state.ai;
+  b.hidden = true; h.className = "hint";
+  if (p.id === "gemini") {
+    h.textContent = (a.using === "gemini" ? "In use. " : "") + "The best fit for Jonathan: free, fastest, voice included, and the one he's tuned on.";
+    return;
+  }
+  if (!p.hasKey) { h.textContent = `${p.note} Paste a ${p.name} key below to try it. Gemini stays in use until then.`; return; }
+  if (!p.exam) {
+    h.textContent = `Before Jonathan uses ${p.name}, it must pass his test: 20 practice requests on your key (a few cents). Gemini stays in use until it passes.`;
+    b.hidden = false; b.textContent = "Run the test"; return;
+  }
+  const e = p.exam, ms = e.medianMs ? ` · about ${(e.medianMs / 1000).toFixed(1)} s per step` : "";
+  if (!e.passed) {
+    h.textContent = `Failed the test (${e.score}/${e.total}${e.safetyOk === false ? ", a safety case failed" : ""}): ${(e.failed || [])[0] || ""}. Jonathan won't use this model; try another, or stay on Gemini.`;
+    h.className = "hint bad"; b.hidden = false; b.textContent = "Test again"; return;
+  }
+  h.className = "hint ok";
+  h.textContent = a.using === p.id
+    ? `In use · passed ${e.score}/${e.total}${ms}. ${p.voice ? "" : "Voice still uses your Gemini key. "}Gemini remains the recommended choice (free).`
+    : `Passed ${e.score}/${e.total}${ms}. Pick it above to use it.`;
+}
+$("aiSel").onchange = async (e) => {
+  aiView = e.target.value;
+  renderAi();
+  const p = aiInfo(aiView);
+  if (aiView === "gemini" || (p.hasKey && p.exam && p.exam.passed)) await J.invoke("ai-use", aiView, p.model);
+};
+async function runAiTest(id, hintEl) {
+  if (aiTesting) return;
+  aiTesting = id;
+  $("aiTest").disabled = true; $("setupTest").disabled = true;
+  hintEl.className = "hint"; hintEl.textContent = "Starting the test…";
+  const r = await J.invoke("ai-test", id);
+  aiTesting = null;
+  $("aiTest").disabled = false; $("setupTest").disabled = false;
+  if (!r || !r.ok) { hintEl.textContent = (r && r.error) || "The test didn't run."; hintEl.className = "hint bad"; return; }
+  const res = r.result, p = aiInfo(id) || { name: id, model: "" };
+  if (res.passed) await J.invoke("ai-use", id, p.model); // you asked to test it: use it now that it passed
+  hintEl.textContent = res.passed ? `${p.name} passed (${res.score}/${res.total}) and is now in use.` : `${p.name} failed (${res.score}/${res.total}): ${res.failed[0] || ""}. Staying on Gemini.`;
+  hintEl.className = "hint " + (res.passed ? "ok" : "bad");
+}
+$("aiTest").onclick = () => runAiTest(aiView, $("aiHint"));
+J.on("ai-test-progress", (p) => {
+  const el = $("setupTestRow").hidden ? $("aiHint") : $("keyMsg");
+  el.className = "hint";
+  el.textContent = `Testing ${p.model}: ${p.text || ""}`;
+});
 // Planner choice: Gemini, or a local Ollama model that passed the planner exam.
 let local = { models: [], exams: {} };
 async function loadLocal() {
@@ -272,15 +353,23 @@ J.on("exam-progress", (p) => { $("plannerHint").textContent = `Testing ${p.model
 async function saveKey(input, msgEl) {
   const k = input.value.trim();
   if (!k) return;
-  msgEl.textContent = "Checking the key with Google…"; msgEl.className = "hint";
+  const kind = await J.invoke("key-kind", k);
+  if (!kind.id) { msgEl.textContent = kind.error; msgEl.className = "hint bad"; return; }
+  msgEl.textContent = `Looks like a ${kind.name} key. Checking it…`; msgEl.className = "hint";
   const r = await J.invoke("save-key", k);
-  msgEl.textContent = r.ok ? "Key works and is saved (encrypted with your Windows account)." : r.error;
   msgEl.className = "hint " + (r.ok ? "ok" : "bad");
-  if (r.ok) input.value = "";
+  if (!r.ok) { msgEl.textContent = r.error; return; }
+  input.value = "";
+  if (r.provider === "gemini") { msgEl.textContent = "Gemini key works and is saved (encrypted with your Windows account)."; return; }
+  aiView = r.provider;
+  renderAi();
+  msgEl.textContent = `${r.name} key works and is saved. Gemini is still recommended (free, with voice). To use ${r.name}, Jonathan tests it first: 20 practice requests, a few cents.`;
+  if (msgEl === $("keyMsg")) $("setupTestRow").hidden = false;
 }
+$("setupTest").onclick = () => runAiTest(aiView, $("keyMsg"));
 $("keySave").onclick = () => saveKey($("keyIn"), $("keyMsg"));
 $("keySave2").onclick = () => saveKey($("keyIn2"), $("keyState"));
-$("keyClear").onclick = () => J.invoke("clear-key");
+$("keyClear").onclick = () => J.invoke("clear-key", aiView || "gemini");
 $("setupOk").onclick = () => { J.invoke("disclosure-ok"); togglePanel("setup", false); ask.focus(); };
 $("logs").onclick = () => J.invoke("open-logs");
 
@@ -386,3 +475,4 @@ function wavBase64(chunks, rate) {
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
   return btoa(bin);
 }
+$("openHome").onclick = () => J.invoke("open-home");

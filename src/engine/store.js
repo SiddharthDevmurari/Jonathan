@@ -17,6 +17,10 @@ const DEFAULTS = {
   approvePhrases: [], // standing rules: extra words that approve a waiting confirmation ("bhej do")
   plannerLocal: "", // an Ollama model for planning ("" = Gemini). Only used if it passed the planner exam.
   plannerExams: {}, // model → exam result
+  aiProvider: "gemini", // AI service in use: gemini | anthropic | openai | openrouter (others only after passing the test)
+  aiModels: {}, // service → chosen model
+  aiModelLists: {}, // service → models its key offers (images + tools)
+  aiExams: {}, // "service:model" → test result
   maxTurns: 30,
   marks: true,
   maxEdge: 1280,
@@ -41,6 +45,10 @@ class Store {
     try { Object.assign(this.settings, JSON.parse(fs.readFileSync(this.file, "utf8"))); } catch {}
     this.memory = [];
     try { this.memory = JSON.parse(fs.readFileSync(this.memFile, "utf8")); } catch {}
+    // People: rules the user set so names are never guessed ("darshil" → this exact email / WhatsApp chat).
+    this.peopleFile = path.join(dir, "people.json");
+    this.people = [];
+    try { this.people = JSON.parse(fs.readFileSync(this.peopleFile, "utf8")).filter((p) => p && p.name); } catch {}
     // Short-term memory: the last few tasks, so "him", "it", "there", "again" make sense. Kept on this PC only.
     this.recentFile = path.join(dir, "recent.json");
     this.recentAll = [];
@@ -80,6 +88,47 @@ class Store {
     fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
   }
 
+  /** Change or add one remembered fact (index -1 = add). */
+  editMemory(i, text) {
+    text = String(text || "").trim().slice(0, 300);
+    if (!text) return this.forget(i);
+    if (i >= 0 && i < this.memory.length) this.memory[i] = text;
+    else if (!this.memory.includes(text)) this.memory.push(text);
+    fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
+  }
+
+  /** Add or update a person. Returns the saved person or { error }. */
+  savePerson(p) {
+    const clean = cleanPerson(p);
+    if (clean.error) return clean;
+    const clash = this.people.find((x) => x.id !== clean.id && namesOf(x).some((n) => namesOf(clean).includes(n)));
+    if (clash) return { error: `"${namesOf(clean).find((n) => namesOf(clash).includes(n))}" already belongs to ${clash.name}.` };
+    const i = this.people.findIndex((x) => x.id === clean.id);
+    if (i >= 0) this.people[i] = clean; else this.people.push(clean);
+    fs.writeFileSync(this.peopleFile, JSON.stringify(this.people, null, 2));
+    return clean;
+  }
+
+  removePerson(id) {
+    this.people = this.people.filter((p) => p.id !== id);
+    fs.writeFileSync(this.peopleFile, JSON.stringify(this.people, null, 2));
+  }
+
+  /** The person a spoken name means ("darshil", "Darshil bhai", "darsh"), or null. */
+  findPerson(said) {
+    const n = norm(said).replace(/\b(bhai|bhaiya|sir|ji|madam|didi|ko|ke|se|to)\b/g, " ").replace(/\s+/g, " ").trim();
+    if (!n) return null;
+    const exact = this.people.find((p) => namesOf(p).includes(n));
+    if (exact) return exact;
+    const byFirst = this.people.filter((p) => firstName(p) === n && n.length >= 3);
+    return byFirst.length === 1 ? byFirst[0] : null; // two Darshils: the first name alone doesn't decide
+  }
+
+  /** What the AI is told: people rules first (they win over guessing), then free-form facts. */
+  memoryForAI() {
+    return [...this.people.map(personLine), ...this.memory];
+  }
+
   trace(taskId) {
     const file = path.join(this.dir, "traces", new Date().toISOString().slice(0, 10) + ".jsonl");
     return (event, data = {}) => {
@@ -90,4 +139,38 @@ class Store {
   }
 }
 
-module.exports = { Store, DEFAULTS, defaultDir };
+const norm = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}@.\s]/gu, " ").replace(/\s+/g, " ").trim();
+const EMAIL = /^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
+/** Every name a person answers to, normalised: their name, first name, and the extra names the user gave. */
+function namesOf(p) {
+  return [...new Set([p.name, ...(p.calls || [])].map(norm).filter(Boolean))];
+}
+const firstName = (p) => norm(p.name).split(" ")[0];
+function cleanPerson(p) {
+  p = p || {};
+  const name = String(p.name || "").trim().slice(0, 60);
+  if (!name) return { error: "Give the person a name." };
+  const email = String(p.email || "").trim().slice(0, 120);
+  if (email && !EMAIL.test(email)) return { error: `"${email}" isn't an email address.` };
+  const calls = (Array.isArray(p.calls) ? p.calls : String(p.calls || "").split(",")).map((x) => String(x).trim().slice(0, 40)).filter(Boolean).slice(0, 8);
+  const out = {
+    id: /^[a-z0-9]{6,20}$/.test(p.id || "") ? p.id : Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    name, calls, email,
+    whatsapp: String(p.whatsapp || "").trim().slice(0, 60),
+    phone: String(p.phone || "").replace(/[^\d+ ]/g, "").trim().slice(0, 20),
+    note: String(p.note || "").trim().slice(0, 160),
+  };
+  if (!out.email && !out.whatsapp && !out.phone && !out.note) return { error: "Add at least an email, a WhatsApp name, a phone number or a note." };
+  return out;
+}
+function personLine(p) {
+  const said = [p.name, ...(p.calls || [])].map((n) => `"${n}"`).join(" or ");
+  const bits = [`Person: when the user says ${said}, they mean ${p.name}. Use these details exactly and never ask which ${p.name.split(" ")[0]}.`];
+  if (p.email) bits.push(`Email contact: "${p.name}" is ${p.name} <${p.email}>.`);
+  if (p.whatsapp) bits.push(`On WhatsApp the chat is named "${p.whatsapp}".`);
+  if (p.phone) bits.push(`Phone: ${p.phone}.`);
+  if (p.note) bits.push(p.note);
+  return bits.join(" ");
+}
+
+module.exports = { personLine, namesOf, Store, DEFAULTS, defaultDir };

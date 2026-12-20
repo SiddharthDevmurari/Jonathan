@@ -278,7 +278,7 @@ class Agent extends EventEmitter {
     const windows = (wins.windows || []).filter((x) => !OWN.test(x.process));
     let browsers = [];
     if (windows.some((w) => BROWSER.test(w.process))) browsers = await this.browserTabs().catch(() => []);
-    return { active: fg.window, windows, browsers, memory: this.store.memory, done: preface || "", recent: this.recentText() };
+    return { active: fg.window, windows, browsers, memory: this.store.memoryForAI(), done: preface || "", recent: this.recentText() };
   }
 
   async browserTabs() {
@@ -288,7 +288,7 @@ class Agent extends EventEmitter {
 
   async loop(task, preface, plan) {
     const s = this.settings;
-    const system = prompt.system({ language: s.language, memory: this.store.memory, mode: s.mode });
+    const system = prompt.system({ language: s.language, memory: this.store.memoryForAI(), mode: s.mode });
     const contents = [];
     let pending = [];
     let nudges = 0;
@@ -650,7 +650,9 @@ class Agent extends EventEmitter {
       this.ui.step({ id: stepId, label, state: "blocked" });
       return { result: { ok: false, blocked: true, error: g.reason } };
     }
-    const differs = a.requested && norm(a.requested) !== norm(a.recipient);
+    const who = a.requested && this.store.findPerson ? this.store.findPerson(a.requested) : null;
+    const isSaved = who && [who.name, who.whatsapp].some((n) => n && norm(n) === norm(a.recipient)); // the chat the user set up for that name
+    const differs = a.requested && norm(a.requested) !== norm(a.recipient) && !isSaved;
     this.ui.buddy({ state: "waiting", ...(pt ? { x: pt.x, y: pt.y } : {}) });
     const req = {
       kind: "send",
@@ -702,6 +704,9 @@ class Agent extends EventEmitter {
   // ------------------------------------------------------------------ email
   /** Open a Gmail draft with everything filled in, in the browser (and account) where Gmail is already open. */
   async composeEmail(a) {
+    // A person the user set up wins over guessing: "darshil" → their saved address, no suggestion list, no question.
+    const who = !a.to && a.to_name && this.store.findPerson ? this.store.findPerson(a.to_name) : null;
+    if (who && who.email) { a.to = who.email; this.trace("person", { said: a.to_name, email: who.email }); }
     if (this.task.drafted && !a.to) {
       return { ok: false, error: "The draft is already open in its own tab. Don't compose again or click Compose: fill the To box (or check it) on the current screen." };
     }

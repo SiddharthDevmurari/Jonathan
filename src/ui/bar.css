@@ -98,3 +98,6 @@ select { background: var(--bg); border: 1px solid var(--line-2); border-radius: 
 .mem li button { border: 0; background: none; color: var(--ink-3); width: 24px; height: 24px; border-radius: 50%; }
 .mem li button:hover { color: var(--red); background: rgba(239, 84, 68, 0.12); }
 .mem .empty { color: var(--ink-3); font-size: 12.5px; }
+
+/* Test buttons next to a long hint: keep them one line. */
+#aiTest, #examBtn, #setupTest { white-space: nowrap; flex: none; }
