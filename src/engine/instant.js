@@ -235,6 +235,10 @@ function matchSkill(t, text) {
     return step("files", { action: "new_folder", name: keepCase(m[1]), folder: m[2] || "desktop" });
   if ((m = t.match(new RegExp(`^(?:${FOLDER}\\s+(?:pe|par|me|mein)\\s+)?(.+?)\\s+(?:naam ka|naam se|nam ka)\\s+(?:naya\\s+)?folder\\s+(?:banao|bana do)$`))))
     return step("files", { action: "new_folder", name: keepCase(m[2]), folder: m[1] || "desktop" });
+  // Upload to Google Drive ("upload resume.pdf to drive", "resume.pdf drive pe upload karo")
+  if ((m = t.match(/^upload (?:the |my )?(?:file )?(.+?) (?:to|on|in) (?:my )?(?:google )?drive$/)) ||
+      (m = t.match(/^(.+?) (?:ko )?(?:google )?drive (?:pe|par|me|mein) (?:upload|daal|dal) (?:karo|kar do|do)$/)))
+    return step("drive", { action: "upload", name: keepCase(m[1].replace(/^(?:the|my) /, "")) });
   return null;
 }
 

@@ -308,3 +308,10 @@ select.inp { background: var(--raise-2); border-color: transparent; max-width: n
 .frow .say { margin: -7px -8px 0; }
 .explain { display: block; }
 @media (max-width: 860px) { .frow { grid-template-columns: 1fr; gap: 10px; } }
+
+/* Google account page */
+.row.pick { cursor: pointer; }
+.row.pick input { width: 18px; height: 18px; accent-color: var(--green); flex: none; }
+ul.plain { margin: 8px 0 0; padding-left: 18px; color: var(--ink-2, inherit); }
+ul.plain li { margin: 4px 0; }
+.btn[disabled] { opacity: 0.6; cursor: default; }

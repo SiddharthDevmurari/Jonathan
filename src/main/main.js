@@ -16,6 +16,8 @@ const { voiceAnswer } = require("../engine/safety");
 const talk = require("../engine/talk");
 const { WakeWord } = require("../engine/wake");
 const orbRules = require("../engine/orb");
+const { GoogleAccount, parseClient } = require("../engine/google");
+const sync = require("../engine/sync");
 const { glideMs } = require("../engine/pointer");
 const { hasSpotify } = talk;
 
@@ -30,6 +32,7 @@ const CONFIRM_W = 390;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 let store, hand, index, provider, agent;
+let google = null, syncRun = null, syncTimer = null, lastSync = { at: 0, error: "" };
 let tray, bar, overlay, confirmWin, pillWin, cardWin, bubbleWin, tasksWin;
 let voiceUi = false; // talking (hotkey / follow-up): the pill shows progress instead of the bar
 let speakingUntil = 0;
@@ -74,7 +77,8 @@ async function start() {
   const gemini = new Gemini({ apiKey: getKey().key, models: store.settings.models, onFallback: (m) => notice(`Google was busy, so I switched to ${m}.`, "info") });
   provider = new ai.ProviderSwitch({ gemini, keyFor: (id) => (id === "gemini" ? getKey().key : savedKey(id)), settings: () => store.settings });
   ollama = new Ollama();
-  agent = new Agent({ hand, provider, store, index, ui: makeUi(), ollama });
+  google = createGoogle();
+  agent = new Agent({ hand, provider, store, index, ui: makeUi(), ollama, google });
   if (store.settings.plannerLocal) ollama.warm(store.settings.plannerLocal); // load it now so the first plan is fast
   agent.on("busy", onBusy);
 
@@ -97,6 +101,10 @@ async function start() {
 
   hand.start().catch((e) => notice("My screen helper didn't start: " + e.message, "error"));
   if (!store.settings.orbIntroduced) store.set({ orbIntroduced: true, conversation: false });
+  // Sync across PCs: changes go up a few seconds after they happen; other PCs' changes come down every 10 minutes.
+  store.onChange = () => { if (canSync()) { clearTimeout(syncTimer); syncTimer = setTimeout(() => runSync(), 4000); } };
+  setInterval(() => runSync(), 10 * 60 * 1000);
+  setTimeout(() => runSync(), 8000);
   wake = new WakeWord({
     getState: () => ({ busy: agent.busy, listening, speakingUntil }),
     onWake: () => { if (!agent.busy || pendingConfirm || agent.pendingAsk) startTalk({ chime: true }); },
@@ -133,6 +141,61 @@ function getKey() {
   if (env) return { key: env, source: "env" };
   if (saved) return { key: saved, source: "saved" };
   return { key: "", source: "" };
+}
+
+// ================================================================== Google (sign-in, Calendar, sync)
+// The app's own "Desktop app" OAuth client: env vars (development), else google-client.json next to the app (written
+// by the release build from a GitHub secret), else one the user dropped into the data folder. Never in the repo.
+function googleClient() {
+  if (process.env.JONATHAN_GOOGLE_CLIENT_ID) return { clientId: process.env.JONATHAN_GOOGLE_CLIENT_ID, clientSecret: process.env.JONATHAN_GOOGLE_CLIENT_SECRET || "" };
+  for (const f of [path.join(__dirname, "..", "..", "google-client.json"), path.join(store.dir, "google-client.json")]) {
+    try { const c = parseClient(JSON.parse(fs.readFileSync(f, "utf8"))); if (c) return c; } catch { /* not there */ }
+  }
+  return null;
+}
+function createGoogle() {
+  const file = path.join(store.dir, "google.bin");
+  return new GoogleAccount({
+    config: googleClient(),
+    tokens: {
+      load: () => { try { return JSON.parse(safeStorage.decryptString(fs.readFileSync(file))); } catch { return null; } },
+      save: (d) => { if (!safeStorage.isEncryptionAvailable()) throw new Error("Windows encryption isn't available, so I can't keep you signed in safely."); fs.writeFileSync(file, safeStorage.encryptString(JSON.stringify(d))); },
+      clear: () => { try { fs.unlinkSync(file); } catch {} },
+    },
+    // Only ever Google's own sign-in page, built in google.js.
+    open: (url) => { if (url.startsWith("https://accounts.google.com/")) shell.openExternal(url); },
+  });
+}
+function canSync() { return !!(google && google.signedIn && google.canSync && store.settings.googleSync !== false); }
+function googleState() {
+  if (!google) return { configured: false };
+  return { ...google.status(), useCalendar: store.settings.googleCalendar !== false, useDrive: store.settings.googleDrive !== false, useSync: store.settings.googleSync !== false, syncedAt: lastSync.at, syncError: lastSync.error, syncing: !!syncRun };
+}
+/** Pull the other PCs' changes, merge, and upload. One at a time. */
+function runSync() {
+  if (!canSync()) return Promise.resolve({ ok: false });
+  if (syncRun) return syncRun;
+  syncRun = (async () => {
+    try {
+      const remote = await google.readSync();
+      const email = google.status().email;
+      const first = store.settings.googleSyncedAs !== email;
+      const m = sync.merge(sync.snapshot(store), remote, { first });
+      for (const [sec, part] of Object.entries(m.apply)) store.applySynced(sec, part.data, part.at);
+      if (m.push) await google.writeSync(sync.snapshot(store));
+      if (first) store.set({ googleSyncedAs: email });
+      lastSync = { at: Date.now(), error: "" };
+      return { ok: true, pulled: Object.keys(m.apply), pushed: m.push };
+    } catch (e) {
+      lastSync = { at: Date.now(), error: String((e && e.message) || e).slice(0, 160) };
+      return { ok: false, error: lastSync.error };
+    } finally {
+      syncRun = null;
+      pushState();
+    }
+  })();
+  pushState();
+  return syncRun;
 }
 
 /** What the bar shows about AI services: Gemini first (recommended), each with its key, model and test result. */
@@ -886,12 +949,13 @@ function stateFor() {
     availableModels: avail,
     busy: agent.busy,
     wake: wake ? { status: wake.status, detail: wake.detail || "" } : { status: "off", detail: "" },
+    google: googleState(),
     logo: fs.existsSync(logo) ? "file:///" + logo.replace(/\\/g, "/") : null,
   };
 }
 
 function applySettings(patch) {
-  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases", "wakeWord", "orb"];
+  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases", "wakeWord", "orb", "googleCalendar", "googleSync", "googleDrive"];
   const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (clean.mode && !["careful", "handsfree", "everything"].includes(clean.mode)) delete clean.mode;
   if (clean.language && !["auto", "hinglish", "english"].includes(clean.language)) delete clean.language;
@@ -907,6 +971,7 @@ function applySettings(patch) {
   store.set(clean);
   if (clean.models) { provider.models = store.settings.models; provider.active = 0; }
   if ("orb" in clean) updateOrb(true);
+  if (clean.googleSync) runSync();
   if ("wakeWord" in clean && wake) clean.wakeWord ? wake.start() : wake.stop();
   if ("startAtLogin" in clean) app.setLoginItemSettings({ openAtLogin: !!clean.startAtLogin });
   pushState();
@@ -1098,6 +1163,29 @@ function ipc() {
   h("open-url", fromBar, (u) => { if (u === "https://aistudio.google.com/apikey") shell.openExternal(u); return true; });
   h("open-bar", fromBar, () => { showBar(true); return true; });
   h("orb", (e) => orbWin && e.sender === orbWin.webContents, (what) => orbAction(String(what)));
+  // Sign in with Google: Google's page opens in the browser; Calendar and Sync are the user's choice.
+  h("google-signin", fromBar, async (opts) => {
+    if (!google || !google.configured) return { ok: false, error: "Google sign-in isn't set up in this copy of Jonathan." };
+    const o = opts || {};
+    const p = google.signIn({ calendar: !!o.calendar, sync: !!o.sync, drive: !!o.drive });
+    pushState();
+    try {
+      await p;
+      if (homeWin && !homeWin.isDestroyed()) { homeWin.show(); homeWin.focus(); }
+      if (canSync()) runSync();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: String((e && e.message) || e).slice(0, 200) };
+    } finally { pushState(); }
+  });
+  h("google-signout", fromBar, async () => {
+    if (google) await google.signOut();
+    store.set({ googleSyncedAs: "" });
+    lastSync = { at: 0, error: "" };
+    pushState();
+    return true;
+  });
+  h("google-sync", fromBar, () => runSync());
   h("talk", fromHome, () => { startTalk(); return true; });
   h("open-home", fromBar, (page) => { showHome(page); return true; });
   h("try", fromBar, (text) => tryInPractice(String(text || "").slice(0, 500)));

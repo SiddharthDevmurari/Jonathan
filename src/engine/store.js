@@ -2,6 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
+const { SETTINGS_KEYS: SYNCED, cleanSettings, cleanMemory } = require("./sync");
 
 const DEFAULTS = {
   mode: "careful", // careful | handsfree | everything
@@ -28,6 +29,9 @@ const DEFAULTS = {
   maxEdge: 1280,
   hotkeys: { bar: "Alt+J", talk: "Alt+K" },
   keySource: "auto", // auto (env var, else saved) | saved
+  googleCalendar: true, // signed in with Calendar allowed: add and read events through Google's API
+  googleDrive: true, // signed in with Drive allowed: upload, make Docs, move, share files Jonathan put in Drive
+  googleSync: true, // signed in with Sync allowed: settings, memory and people follow you to your other PCs
 };
 
 function defaultDir() {
@@ -55,6 +59,41 @@ class Store {
     this.recentFile = path.join(dir, "recent.json");
     this.recentAll = [];
     try { this.recentAll = JSON.parse(fs.readFileSync(this.recentFile, "utf8")); } catch {}
+    // When settings, memory and people last changed, for "Sync across PCs" (sync.js). onChange is set by the app.
+    this.stampsFile = path.join(dir, "sync-stamps.json");
+    this.stamps = {};
+    try { this.stamps = JSON.parse(fs.readFileSync(this.stampsFile, "utf8")) || {}; } catch {}
+    this.onChange = null;
+  }
+
+  /** When a synced part last changed (before the first change, its file's time). */
+  stamp(section) {
+    if (this.stamps[section]) return this.stamps[section];
+    const file = { settings: this.file, memory: this.memFile, people: this.peopleFile }[section];
+    try { return Math.floor(fs.statSync(file).mtimeMs); } catch { return 0; }
+  }
+
+  touch(section) {
+    this.stamps[section] = Date.now();
+    try { fs.writeFileSync(this.stampsFile, JSON.stringify(this.stamps)); } catch {}
+    if (this.onChange) try { this.onChange(section); } catch {}
+  }
+
+  /** Write a part that came from another PC (already merged), keeping its time so it isn't sent straight back. */
+  applySynced(section, data, at) {
+    if (section === "settings") {
+      Object.assign(this.settings, cleanSettings(data));
+      fs.writeFileSync(this.file, JSON.stringify(this.settings, null, 2));
+    } else if (section === "memory") {
+      this.memory = cleanMemory(data);
+      fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
+    } else if (section === "people") {
+      const seen = new Set();
+      this.people = (Array.isArray(data) ? data : []).map(cleanPerson).filter((p) => !p.error && !seen.has(p.id) && seen.add(p.id)).slice(0, 200);
+      fs.writeFileSync(this.peopleFile, JSON.stringify(this.people, null, 2));
+    } else return;
+    this.stamps[section] = at || Date.now();
+    try { fs.writeFileSync(this.stampsFile, JSON.stringify(this.stamps)); } catch {}
   }
 
   /** Tasks from the current conversation: the last 8, none older than 2 hours. */
@@ -76,6 +115,7 @@ class Store {
   set(patch) {
     Object.assign(this.settings, patch);
     fs.writeFileSync(this.file, JSON.stringify(this.settings, null, 2));
+    if (Object.keys(patch).some((k) => SYNCED.includes(k))) this.touch("settings");
     return this.settings;
   }
 
@@ -83,11 +123,13 @@ class Store {
     if (!this.memory.includes(fact)) this.memory.push(fact);
     if (this.memory.length > 100) this.memory.shift();
     fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
+    this.touch("memory");
   }
 
   forget(i) {
     this.memory.splice(i, 1);
     fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
+    this.touch("memory");
   }
 
   /** Change or add one remembered fact (index -1 = add). */
@@ -97,6 +139,7 @@ class Store {
     if (i >= 0 && i < this.memory.length) this.memory[i] = text;
     else if (!this.memory.includes(text)) this.memory.push(text);
     fs.writeFileSync(this.memFile, JSON.stringify(this.memory, null, 2));
+    this.touch("memory");
   }
 
   /** Add or update a person. Returns the saved person or { error }. */
@@ -108,12 +151,14 @@ class Store {
     const i = this.people.findIndex((x) => x.id === clean.id);
     if (i >= 0) this.people[i] = clean; else this.people.push(clean);
     fs.writeFileSync(this.peopleFile, JSON.stringify(this.people, null, 2));
+    this.touch("people");
     return clean;
   }
 
   removePerson(id) {
     this.people = this.people.filter((p) => p.id !== id);
     fs.writeFileSync(this.peopleFile, JSON.stringify(this.people, null, 2));
+    this.touch("people");
   }
 
   /** The person a spoken name means ("darshil", "Darshil bhai", "darsh"), or null. */

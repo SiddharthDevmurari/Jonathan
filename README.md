@@ -4,15 +4,15 @@
 
 <p align="center">
   <img alt="Windows 10 and 11" src="https://img.shields.io/badge/Windows-10%20%7C%2011-3ccf5e?style=flat-square&labelColor=14150f">
-  <img alt="Version 0.4.0" src="https://img.shields.io/badge/version-0.4.0-f2c418?style=flat-square&labelColor=14150f">
+  <img alt="Version 0.5.0" src="https://img.shields.io/badge/version-0.5.0-f2c418?style=flat-square&labelColor=14150f">
   <img alt="Runs on a free Gemini key" src="https://img.shields.io/badge/AI-free%20Gemini%20key-3ccf5e?style=flat-square&labelColor=14150f">
   <img alt="Speaks English, Hindi and Hinglish" src="https://img.shields.io/badge/speaks-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%C2%B7%20Hinglish-ef5444?style=flat-square&labelColor=14150f">
-  <img alt="124 tests passing" src="https://img.shields.io/badge/tests-124%20passing-b9bbad?style=flat-square&labelColor=14150f">
+  <img alt="143 tests passing" src="https://img.shields.io/badge/tests-143%20passing-b9bbad?style=flat-square&labelColor=14150f">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b9bbad?style=flat-square&labelColor=14150f">
 </p>
 
 <p align="center">
-  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.4.0/Jonathan-Setup-0.4.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.4.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.4.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
+  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.0/Jonathan-Setup-0.5.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.5.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.5.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
   <br><sub>Windows 10/11, 64-bit · 119 MB · free</sub>
 </p>
 
@@ -82,7 +82,7 @@ separately. Method, the one miss, and how to re-run it (`npm run bench`): [BENCH
 
 | Step | |
 |---|---|
-| **1. Download** | [**Download `Jonathan-Setup-0.4.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.4.0/Jonathan-Setup-0.4.0.exe) (one click) and run it. No admin rights needed. |
+| **1. Download** | [**Download `Jonathan-Setup-0.5.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.5.0/Jonathan-Setup-0.5.0.exe) (one click) and run it. No admin rights needed. |
 | **2. Add a free key** | Jonathan opens by itself. Paste a free Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). It is stored encrypted with your Windows account. |
 | **3. Ask** | Click the **Jonathan button** in the bottom-right corner and speak, or press <kbd>Alt</kbd>+<kbd>K</kbd> to talk and <kbd>Alt</kbd>+<kbd>J</kbd> to type. <kbd>Esc</kbd> stops it at any time. |
 
@@ -116,7 +116,8 @@ through SignPath Foundation has been applied for: see the [code signing policy](
 | **"open notepad and write my to-do list"** | Opens a new tab and pastes the whole text. It writes the text itself if you only described it. Also Sticky Notes and OneNote. |
 | **"open the resume.pdf on desktop"** | Finds files by name in your folders and the Windows index, never a web search. If several match: *"1, 2, or say doosra wala"*. |
 | **"volume 40"**, "battery kitni hai", "dark mode on", "naya tab" | **Instant commands**: about 1 ms, no AI call at all. |
-| **"make the January daily schedule for me to become an AI engineer"** | Plans it a week at a time, shows it, asks, then imports **one** calendar file into Google Calendar. |
+| **"make the January daily schedule for me to become an AI engineer"** | Plans it a week at a time, shows it, asks, then puts every session in Google Calendar: straight through Google if you signed in, otherwise as **one** calendar file it imports. |
+| **"upload resume.pdf to drive"**, "resume.pdf drive pe upload karo" | Uploads it into a Jonathan folder in your Google Drive. Also "make a Google Doc called Trip plan", rename, move, share (asks first) and bin (asks first). |
 | **"screenshot this chart and paste it in a mail to Leah"** | Captures a window, element or region to Pictures **and** the clipboard, then attaches or pastes it. |
 
 <details>
@@ -128,7 +129,8 @@ from screenshots. That's faster, and it gets it right more often.
 | App | What you can say | How it's done |
 |---|---|---|
 | Google Maps (in Chrome) | "cafes near me", "Gateway of India map pe dikhao", "andheri station ka rasta" | Maps search and directions links; it reads the answer off the screen |
-| Google Calendar | "aaj ka schedule kya hai", "add a meeting tomorrow at 4 pm called Sprint review" | day, week and search links; new events open **filled in** (you see it, then Save) |
+| Google Calendar | "aaj ka schedule kya hai", "add a meeting tomorrow at 4 pm called Sprint review" | signed in: Google's Calendar API, so events are added and read exactly, with no clicking. Otherwise day, week and search links, and new events open **filled in** (you see it, then Save) |
+| Google Drive | "upload resume.pdf to drive", "make a Google Doc called Trip plan", "share trip plan with Rahul" | signed in: Google's Drive API for the files Jonathan put there (a Jonathan folder). Your other Drive files: in the browser, on screen |
 | YouTube, YouTube Music, Spotify | "play believer on spotify", "kesariya youtube pe chalao", "pause", "next song" | search links (or the Spotify app); media keys for play, pause, next |
 | Windows settings | "volume 40", "brightness 70", "dark mode on", "battery kitni hai", "bluetooth off" | exact volume (Core Audio), brightness (WMI), theme (registry, applied live), battery; Settings pages for toggles |
 | Files and folders | "desktop pe Projects naam ka folder banao", "zip report.pdf", "move report.pdf to documents" | the file system directly; **delete goes to the Recycle Bin and asks you first (by click)** |
@@ -153,7 +155,7 @@ from screenshots. That's faster, and it gets it right more often.
 
 Quick jobs use the fast model; code, long documents and camera photos use Gemini 3.5 Flash first (and fall back to
 the fast model when Google is busy). File changes stay inside your own folders, deletes go to the Recycle Bin only,
-and a calendar event with guests asks before invitations are sent.
+a calendar event with guests asks before invitations are sent, and sharing a Drive file asks first.
 </details>
 
 ## Feels like Skydive
@@ -208,7 +210,9 @@ Electron main (src/main)  ── tray, hotkeys, bar, pointer overlay, steps pane
        ├─ tools.js        the model's actions (open_app, open_url, click, type_text, press_keys, scroll, talk, ask_user, done…)
        ├─ skills.js + skill-runner.js   one-step skills: maps, calendar, media, system, files, write_note, code_editor,
        │                                ask_claude, gmail, plan_schedule, capture, record, attach_file, look_camera,
-       │                                edit_text, standing_rule
+       │                                edit_text, standing_rule, drive
+       ├─ google.js       optional Google sign-in (loopback + PKCE, no server): Calendar, Drive, sync file
+       ├─ sync.js         what syncs across PCs, and how two copies merge
        ├─ talk.js         talk-back picks ("the second one") → play on Spotify or YouTube
        ├─ pointer.js      Jonathan's own pointer leads every click; your mouse is never dragged
        ├─ safety.js       deny / confirm / allow, with a floor that hands-free can't switch off
@@ -224,7 +228,7 @@ The key list in the prompt is generated from the same table the validator uses, 
 
 ## Safety, built in
 
-- **Asks first** before sending, paying, deleting, posting, installing, running terminal commands or changing
+- **Asks first** before sending, paying, deleting, posting, sharing, installing, running terminal commands or changing
   accounts. This holds in hands-free mode too.
 - **Money, deletion, commands and installs need a click.** Voice can't approve them, because a video playing could say "yes".
 - The confirmation card appears next to the target and never steals focus.
@@ -238,7 +242,8 @@ The key list in the prompt is generated from the same table the validator uses, 
 
 **What leaves your PC:** only while Jonathan is working on a request, a screenshot of the active screen, the names of
 its buttons, and your voice command go to the AI service you chose (Google Gemini unless you picked another). Nothing
-is sent while it's idle. There is no telemetry. The activity log stays on your PC in `%APPDATA%\Jonathan\traces`.
+is sent while it's idle. There is no telemetry and no Jonathan server. If you sign in with Google, that goes only between
+your PC and Google. The activity log stays on your PC in `%APPDATA%\Jonathan\traces`.
 Full details: [PRIVACY.md](PRIVACY.md).
 
 ## The Jonathan app
@@ -265,9 +270,28 @@ up and look back. It opens by itself on first run.
   </tr>
 </table>
 
-Also: **What I can do** (every feature with examples; click one to try it in practice mode), **Voice** (talk
+Also: **Google account** (sign in for Calendar, Drive and sync; see below), **What I can do** (every feature with examples; click one to try it in practice mode), **Voice** (talk
 shortcut, corner button, "Hey Jonathan", microphone test, follow-ups, spoken replies, reply language) and **Activity** (past tasks with their plans
 and timings, plus "Copy diagnostics").
+
+## Google account (optional)
+
+Jonathan works fully without any account. Signing in with Google adds three things, and you choose each one on
+Google's own consent screen:
+
+| | What it adds | What Jonathan can see |
+|---|---|---|
+| **Calendar** | Add and read events through Google's API: exact, about a second, no clicking. Study plans go in event by event. | Your calendar events, only when you ask. Inviting other people asks you first. |
+| **Drive** | Upload files from your PC, make Google Docs, rename, move, share (asks first) and bin (asks first). | Only the files Jonathan itself put in your Drive. Your other files are handled in the browser, on screen, when you ask. |
+| **Sync across PCs** | Your safety choices, standing rules, memory and people follow you to your other PCs. | One hidden Jonathan file in your own Drive. Keys never sync. |
+
+There is **no server and no database**: Google's sign-in page opens in your browser, and the sign-in is kept on your PC,
+encrypted with your Windows account. Sign out removes Jonathan's access at Google too. Gmail stays on screen as before.
+
+> **Status:** the code is in 0.5.0, but the installer doesn't have Jonathan's Google client yet, so the Google account
+> page says "Not available in this copy". It turns on in a later installer once the Google app is set up and reviewed.
+> If you build from source, you can use your own free Google client today: [docs/google-sign-in.md](docs/google-sign-in.md).
+> Drive on screen (in the browser) works now without signing in.
 
 ## AI services
 
@@ -317,7 +341,7 @@ first-run screen.
 <summary><b>Develop, test and release</b></summary>
 
 ```bash
-npm test                                   # 124 offline tests: fake screen, fake input, fake home folder, scripted models
+npm test                                   # 143 offline tests: fake screen, fake input, fake home folder, scripted models
 npm run doer-exam                          # the model's tool choices on 19 fixed screens (real Gemini, ~19 calls; --only name,name)
 npm run speed                              # speed report from your local traces
 node src/cli.js "open notepad"             # practice run in the terminal (nothing is clicked)
@@ -342,6 +366,7 @@ The product video is code too: `promo/v2.js` draws it on a canvas, and
 - An offline speech model, and a local model for the doer too (today only the planner can be local, after its test)
 - Multi-monitor polish
 - A signed installer (applied for free signing with SignPath Foundation)
+- Google sign-in in the installer, after Google's free app review
 - Publish the real-app check results (16 tasks in real apps) next to the exam numbers
 
 ## Help Jonathan grow

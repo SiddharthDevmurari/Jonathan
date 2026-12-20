@@ -4,3 +4,5 @@ dist/
 promo/*.mp4
 promo/frames/
 marketing/
+# Google sign-in client: local copy only, the release build writes it from a GitHub secret
+google-client.json

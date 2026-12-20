@@ -9,6 +9,7 @@ const files = require("./files");
 const schedule = require("./schedule");
 const { voiceAnswer } = require("./safety");
 const { hasSpotify } = require("./talk");
+const { whenText, guestList } = require("./google");
 
 const sleep = S.sleep;
 const EXE = { chrome: "chrome.exe", msedge: "msedge.exe", edge: "msedge.exe", firefox: "firefox.exe", brave: "brave.exe" };
@@ -32,6 +33,8 @@ function label(name, a) {
     case "attach_file": return `Attach ${a.name === "last" ? "the last capture" : a.name}`;
     case "look_camera": return `Look through the camera`;
     case "edit_text": return `Rewrite: ${a.instruction.slice(0, 40)}${a.instruction.length > 40 ? "…" : ""}`;
+    case "drive": return { upload: `Upload ${a.name} to Drive`, create_doc: `New Google Doc “${a.title}”`, find: `Find “${a.name || ""}” in Drive`, open: `Open ${a.name} from Drive`,
+      rename: `Rename ${a.name} → ${a.new_name}`, move: `Move ${a.name} → ${a.to}`, share: `Share ${a.name} with ${a.email}`, trash: `Move ${a.name} to Drive's bin` }[a.action] || "Google Drive";
     case "gmail": return a.view === "search" ? `Search Gmail for “${a.query}”` : `Open Gmail ${a.view}`;
     default: return name;
   }
@@ -142,6 +145,14 @@ const SKILL = {
   },
 
   async calendar(ag, a, obs) {
+    // Signed in with Calendar allowed: talk to Google's API directly. Any API trouble falls back to the website.
+    const g = calendarApi(ag);
+    if (g) {
+      try { return await calendarByApi(ag, g, a); } catch (e) {
+        if (ag.controller.signal.aborted) throw e;
+        ag.trace("google-calendar-error", { action: a.action, error: String((e && e.message) || e).slice(0, 200) });
+      }
+    }
     const w = await openWeb(ag, S.calendarUrl(a), S.SITE_OF.calendar, obs);
     const next = {
       create: "The new-event form is open and filled in, NOT saved yet. Check title, date and time on the screenshot, then click Save." +
@@ -151,6 +162,22 @@ const SKILL = {
       search: "Read the matching events from the screen and answer, or open the one the user meant.",
     }[a.action];
     return { ok: true, big: true, how: w.how, summary: a.action === "create" ? `The event “${a.title}” is ready: check it and press Save.` : "Here's your calendar.", next };
+  },
+
+  async drive(ag, a, obs) {
+    // Files Jonathan put in Drive: Google's API, exact and fast. Anything else (or no sign-in): Drive in the browser.
+    const g = driveApi(ag);
+    if (g) {
+      try {
+        const r = await driveByApi(ag, g, a, obs);
+        if (r) return r;
+      } catch (e) {
+        if (ag.controller.signal.aborted) throw e;
+        if (e && e.local) return { ok: false, error: e.message };
+        ag.trace("google-drive-error", { action: a.action, error: String((e && e.message) || e).slice(0, 200) });
+      }
+    }
+    return driveOnScreen(ag, a, obs);
   },
 
   async media(ag, a, obs) {
@@ -419,8 +446,26 @@ const SKILL = {
       if (round === 2) return { ok: false, error: "Too many changes.", final: { ok: false, summary: "I've changed it three times; say the full request again with everything you want." } };
       req.notes = [req.notes, ans].filter(Boolean).join(". "); // "make weekends lighter", "start at 6 am"…
     }
-    // One calendar file with every session, in the user's Documents.
-    const evts = schedule.events(plan.days);
+    let evts = schedule.events(plan.days);
+    const g = calendarApi(ag);
+    if (g) {
+      let added = 0;
+      try {
+        for (const e of evts) {
+          ag.check();
+          ag.ui.status(`Adding to your calendar: ${added + 1} of ${evts.length}`, "thinking");
+          await g.addEvent({ title: e.title, date: e.date, start: e.start, end: e.end, details: e.details });
+          added++;
+        }
+        ag.trace("schedule-api", { events: added });
+        return { ok: true, added, final: { ok: true, summary: `Added ${added} sessions to your Google Calendar.` } };
+      } catch (e) {
+        if (ag.controller.signal.aborted) throw e;
+        ag.trace("google-calendar-error", { action: "schedule", added, error: String((e && e.message) || e).slice(0, 200) });
+        if (added) { const done = new Set(evts.slice(0, added)); evts = evts.filter((x) => !done.has(x)); }
+      }
+    }
+    // One calendar file with every session (or the ones not added yet), in the user's Documents.
     const docs = (files.knownFolders().documents || [])[0] || path.join(os.homedir(), "Documents");
     const dir = path.join(docs, "Jonathan schedules");
     fs.mkdirSync(dir, { recursive: true });
@@ -674,4 +719,213 @@ async function resolvePath(ag, a) {
   return { ok: true, path: list[pick] };
 }
 
-module.exports = { runSkill, label, isFileDialog, stripFences, clampRect };
+/** The Google account, if the user signed in, allowed Calendar, and left "Use Google Calendar directly" on. */
+function calendarApi(ag) {
+  const g = ag.google;
+  return g && g.signedIn && g.canCalendar && ag.settings.googleCalendar !== false ? g : null;
+}
+
+const WEEK = 7;
+function ymdAdd(date, n) { const [y, m, d] = date.split("-").map(Number); return S.ymd(new Date(y, m - 1, d + n)); }
+
+async function calendarByApi(ag, g, a) {
+  const today = S.ymd(new Date());
+  if (a.action === "create") {
+    const guests = guestList(a.guests);
+    const when = whenText(previewEvent(a, today));
+    if (guests.length) {
+      // Adding to your own calendar is what you asked for; emailing invitations to other people is a send.
+      ag.ui.buddy({ state: "waiting" });
+      const yes = await ag.confirm({
+        kind: "send", title: "Send invitations?", summary: `Add “${String(a.title).slice(0, 120)}” (${when}) and email an invitation to ${guests.join(", ")}?`,
+        reason: "Google emails each guest.", app: "Google Calendar", voiceOk: true, yesLabel: "Yes, invite", noLabel: "Don't add",
+      });
+      ag.check();
+      if (!yes) return { ok: false, declined: true, error: "The user said no. Don't add the event. Call done.", final: { ok: false, summary: "Okay, I didn't add it." } };
+    }
+    const ev = await g.addEvent(a, { notify: guests.length > 0 });
+    ag.trace("calendar-api", { action: "create", guests: guests.length });
+    return {
+      ok: true, link: ev && ev.htmlLink,
+      final: { ok: true, summary: `Added “${a.title}” to your Google Calendar: ${when}${guests.length ? ", invitations sent" : ""}.` },
+    };
+  }
+  let from, to, q, title;
+  if (a.action === "search") {
+    from = ymdAdd(today, -30); to = ymdAdd(today, 180); q = a.query; title = `Calendar: “${String(a.query).slice(0, 40)}”`;
+  } else {
+    from = a.date || today;
+    to = a.action === "week" ? ymdAdd(from, WEEK - 1) : from;
+    title = a.action === "week" ? "Your week" : from === today ? "Today" : `Your calendar, ${from}`;
+  }
+  const items = await g.listEvents({ from, to, q });
+  ag.trace("calendar-api", { action: a.action, events: items.length });
+  if (!items.length) return { ok: true, events: 0, final: { ok: true, summary: a.action === "search" ? `No events match “${a.query}”.` : "Nothing on your calendar then." } };
+  const lines = items.slice(0, 40).map((e) => `${whenText(e)}  ${e.summary || "(no title)"}${e.location ? " · " + e.location : ""}`);
+  ag.ui.answer({ title, text: lines.join("\n") + (items.length > 40 ? `\n…and ${items.length - 40} more` : "") });
+  ag.task.facts.answer = "calendar";
+  return { ok: true, events: items.length, final: { ok: true, summary: `${items.length} event${items.length === 1 ? "" : "s"}: they're on screen.` } };
+}
+
+// ------------------------------------------------------------------ Google Drive
+/** The Google account, if the user allowed Drive and left "Use my Google Drive" on. */
+function driveApi(ag) {
+  const g = ag.google;
+  return g && g.signedIn && g.canDrive && ag.settings.googleDrive !== false ? g : null;
+}
+
+/** Only the user's own files go up: never app data, hidden folders, or key and password files. */
+function uploadable(p) {
+  const base = path.basename(p);
+  if (!S.insideUser(p)) return false;
+  if (path.resolve(p).split(path.sep).some((part) => part.startsWith(".") && part.length > 1)) return false;
+  return !/\.(pem|key|pfx|p12|kdbx|ppk|env)$|^id_(rsa|dsa|ecdsa|ed25519)|^\.env/i.test(base);
+}
+
+const DRIVE_HOME = "https://drive.google.com/drive/my-drive";
+const driveSearch = (q) => `https://drive.google.com/drive/search?q=${encodeURIComponent(String(q || "").slice(0, 100))}`;
+const mb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** A Drive folder Jonathan can see, by name ("" or "Jonathan" = its own folder). null if it can't see one. */
+async function driveFolderNamed(ag, g, name) {
+  const n = String(name || "").trim();
+  if (!n || /^jonathan$/i.test(n)) return { id: await g.jonathanFolder(), name: "Jonathan" };
+  const all = (await g.driveList({ name: n, folders: true })).filter((f) => f.name.toLowerCase() === n.toLowerCase());
+  if (!all.length) return null;
+  return all[0];
+}
+
+/** One of Jonathan's Drive files by name; asks when several match. null = not one of Jonathan's files. */
+async function driveFileNamed(ag, g, name) {
+  const items = await g.driveList({ name });
+  if (!items.length) return null;
+  const exact = items.filter((f) => f.name.toLowerCase() === String(name).trim().toLowerCase());
+  const list = exact.length ? exact : items;
+  if (list.length === 1) return list[0];
+  const options = list.slice(0, 5).map((f) => `${f.name} (${new Date(f.modifiedTime).toLocaleDateString("en-GB", { day: "numeric", month: "short" })})`);
+  ag.ui.buddy({ state: "waiting" });
+  ag.ui.status("Which one?", "ask");
+  ag.ui.say(`I found ${options.length} in Drive. Which one?`);
+  const ans = await ag.askUser("Which one?", options);
+  ag.check();
+  if (ans == null) return { stop: true };
+  const i = options.findIndex((o) => o.toLowerCase() === String(ans).toLowerCase());
+  const k = parseInt(String(ans).replace(/\D/g, ""), 10);
+  const pick = i >= 0 ? i : k >= 1 && k <= options.length ? k - 1 : -1;
+  return pick >= 0 ? list[pick] : { stop: true };
+}
+
+const stopped = { ok: false, error: "No clear answer from the user.", final: { ok: false, summary: "No answer, so I stopped." } };
+
+async function driveByApi(ag, g, a, obs) {
+  if (a.action === "upload") {
+    const found = await resolvePath(ag, { name: a.name, folder: a.folder });
+    if (!found.ok) return found;
+    const p = found.path;
+    if (!uploadable(p)) return { ok: false, error: "I don't upload files from app data, hidden folders, or key and password files. Tell the user to upload it themselves." };
+    if (fs.statSync(p).isDirectory()) return { ok: false, error: "That's a folder: I upload files. Zip it first with files zip, then upload the zip." };
+    let dest = await driveFolderNamed(ag, g, a.to), note = "";
+    if (!dest) { dest = { id: await g.jonathanFolder(), name: "Jonathan" }; note = ` I can only see Drive folders I made, so it's in the Jonathan folder; move it to “${a.to}” in Drive if you like.`; }
+    ag.ui.status(`Uploading ${path.basename(p)} (${mb(fs.statSync(p).size)})`, "thinking");
+    const f = await g.driveUpload(p, { parent: dest.id });
+    ag.trace("drive-api", { action: "upload", bytes: Number(f.size) || 0 });
+    return { ok: true, link: f.webViewLink, final: { ok: true, summary: `Uploaded ${f.name} to your Drive (${dest.name} folder).${note}` } };
+  }
+  if (a.action === "create_doc") {
+    const dest = (await driveFolderNamed(ag, g, a.to)) || { id: await g.jonathanFolder(), name: "Jonathan" };
+    const f = await g.driveDoc(a.title, a.text || "", dest.id);
+    ag.trace("drive-api", { action: "create_doc" });
+    return { ok: true, link: f.webViewLink, final: { ok: true, summary: `Made the Google Doc “${f.name}” in your Drive (${dest.name} folder).` } };
+  }
+  if (a.action === "find") {
+    const items = await g.driveList({ name: a.name });
+    if (!items.length) return null; // maybe one of the user's own files: search Drive on screen
+    ag.ui.answer({ title: `Drive: ${a.name ? `“${String(a.name).slice(0, 40)}”` : "Jonathan's files"}`, text: items.slice(0, 30).map((f) => `${f.name}  ·  ${new Date(f.modifiedTime).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`).join("\n") });
+    ag.task.facts.answer = "drive";
+    return { ok: true, found: items.length, final: { ok: true, summary: `${items.length} file${items.length === 1 ? "" : "s"} I put in Drive: they're on screen. For your other files, ask me to search Drive.` } };
+  }
+  const f = await driveFileNamed(ag, g, a.name);
+  if (!f) return null; // not one of Jonathan's files: on screen
+  if (f.stop) return stopped;
+  if (a.action === "open") {
+    const w = await openWeb(ag, f.webViewLink, "google drive", obs);
+    return { ok: true, big: true, how: w.how, summary: `Opened ${f.name}.` };
+  }
+  if (a.action === "rename") {
+    const r = await g.driveRename(f.id, a.new_name);
+    return { ok: true, final: { ok: true, summary: `Renamed ${f.name} to ${r.name}.` } };
+  }
+  if (a.action === "move") {
+    const dest = await driveFolderNamed(ag, g, a.to);
+    if (!dest) return null; // a folder of the user's own: move it on screen
+    await g.driveMove(f, dest.id);
+    return { ok: true, final: { ok: true, summary: `Moved ${f.name} to ${dest.name}.` } };
+  }
+  if (a.action === "share") {
+    const role = a.role === "edit" ? "writer" : "reader";
+    ag.ui.buddy({ state: "waiting" });
+    const yes = await ag.confirm({
+      kind: "send", title: "Share this file?", summary: `Share “${f.name}” with ${a.email} (${role === "writer" ? "can edit" : "can view"})?`,
+      reason: "Google emails them a link.", app: "Google Drive", voiceOk: true, yesLabel: "Yes, share", noLabel: "Don't share",
+    });
+    ag.check();
+    if (!yes) return { ok: false, declined: true, error: "The user said no. Don't share it. Call done.", final: { ok: false, summary: "Okay, I didn't share it." } };
+    await g.driveShare(f.id, a.email, role);
+    return { ok: true, final: { ok: true, summary: `Shared ${f.name} with ${a.email}.` } };
+  }
+  if (a.action === "trash") {
+    ag.ui.buddy({ state: "waiting" });
+    const yes = await ag.confirm({
+      kind: "delete", title: "Move to Drive's bin?", summary: `Move “${f.name}” to the bin in Google Drive?`,
+      reason: "You can restore it from Drive's bin for 30 days.", app: "Google Drive", voiceOk: false, yesLabel: "Yes, move to bin", noLabel: "Keep it",
+    });
+    ag.check();
+    if (!yes) return { ok: false, declined: true, error: "The user said no. Keep it. Call done.", final: { ok: false, summary: "Okay, I kept it." } };
+    await g.driveTrash(f.id);
+    return { ok: true, final: { ok: true, summary: `Moved ${f.name} to Drive's bin. You can restore it there for 30 days.` } };
+  }
+  return null;
+}
+
+/** No Drive permission, or a file Jonathan didn't make: open Drive in the browser and say how to finish on screen. */
+async function driveOnScreen(ag, a, obs) {
+  if (a.action === "upload") {
+    const found = await resolvePath(ag, { name: a.name, folder: a.folder });
+    if (!found.ok) return found;
+    if (!uploadable(found.path)) return { ok: false, error: "I don't upload files from app data, hidden folders, or key and password files. Tell the user to upload it themselves." };
+    const w = await openWeb(ag, DRIVE_HOME, "google drive", obs);
+    return {
+      ok: true, big: true, how: w.how, onScreen: true, summary: "Google Drive is open.",
+      next: `Google Drive is open in the browser. ${a.to ? `First double-click the folder “${a.to}” to open it. ` : ""}Click "New", then "File upload". ` +
+        `In the Open dialog, type_text the full path "${found.path}" with press_enter. Wait until Drive says the upload is complete, then done.`,
+    };
+  }
+  if (a.action === "create_doc") {
+    const w = await openWeb(ag, "https://docs.new", "google docs", obs);
+    return {
+      ok: true, big: true, how: w.how, onScreen: true, summary: "A new Google Doc is open.",
+      next: `A new Google Doc is open. Click the title "Untitled document", type_text "${String(a.title).slice(0, 120)}" with press_enter, then click in the page and type_text the document's text. Then done.`,
+    };
+  }
+  const w = await openWeb(ag, a.name ? driveSearch(a.name) : DRIVE_HOME, "google drive", obs);
+  const target = `the file “${a.name}” in the results`;
+  const next = {
+    find: "Read the search results from the screen and show_answer them (names and dates). If there are none, say so in done.",
+    open: `Double-click ${target} to open it, then done.`,
+    rename: `Right-click ${target}, choose "Rename", select all, type_text "${a.new_name}" with press_enter. Then done.`,
+    move: `Right-click ${target}, choose "Organize" then "Move", pick the folder “${a.to}”, and click "Move". Then done.`,
+    share: `Right-click ${target}, choose "Share" then "Share", type_text "${a.email}" and pick it from the list, set the role to ${a.role === "edit" ? "Editor" : "Viewer"}, then click "Send": that click emails them (set effect send). Then done.`,
+    trash: `Right-click ${target} and choose "Move to bin" (set effect delete; Drive keeps it in the bin for 30 days). Then done.`,
+  }[a.action];
+  return { ok: true, big: true, how: w.how, onScreen: true, summary: "Google Drive is open.", next: next + " If you can't find the file, ask_user for its exact name." };
+}
+
+/** The start/end Google would get, to say "Mon 21 Dec, 17:00–18:00" in the question before anything is added. */
+function previewEvent(a, today) {
+  const { eventBody } = require("./google");
+  const ev = eventBody(a, { timeZone: "local", today });
+  const local = (x) => (x.dateTime ? { dateTime: x.dateTime } : x);
+  return { start: local(ev.start), end: local(ev.end) };
+}
+
+module.exports = { runSkill, label, isFileDialog, stripFences, clampRect, calendarApi, calendarByApi, driveApi, driveByApi, uploadable };

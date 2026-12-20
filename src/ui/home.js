@@ -44,6 +44,7 @@ const I = {
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   brain: '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a3 3 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
   file: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
 };
 const icon = (n) => h("span", { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`, style: null }).firstChild;
@@ -61,11 +62,12 @@ const PAGES = [
   { id: "activity", label: "Activity", icon: "activity" },
 ];
 const SETTINGS = [
+  { id: "account", label: "Google account", icon: "user" },
   { id: "ai", label: "AI & keys", icon: "ai" },
   { id: "voice", label: "Voice", icon: "voice" },
   { id: "safety", label: "Safety & privacy", icon: "safety" },
 ];
-const TITLES = { home: "New task", learn: "What I can do", people: "People & memory", activity: "Activity", ai: "AI & keys", voice: "Voice", safety: "Safety & privacy" };
+const TITLES = { home: "New task", learn: "What I can do", people: "People & memory", activity: "Activity", account: "Google account", ai: "AI & keys", voice: "Voice", safety: "Safety & privacy" };
 const shut = { settings: false, recent: false };
 const chev = () => h("span", { html: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>' }).firstChild;
 function renderNav() {
@@ -101,7 +103,7 @@ function render() {
   if (!S) return;
   const main = $("main");
   main.textContent = "";
-  main.append(({ home: pHome, learn: pLearn, people: pPeople, ai: pAi, voice: pVoice, safety: pSafety, activity: pActivity }[page] || pHome)());
+  main.append(({ home: pHome, learn: pLearn, people: pPeople, account: pAccount, ai: pAi, voice: pVoice, safety: pSafety, activity: pActivity }[page] || pHome)());
 }
 
 const pageHead = (title, text) => h("div", { class: "page-h" }, h("h1", { text: title }), text ? h("p", { text }) : null);
@@ -361,6 +363,66 @@ J.on("ai-test-progress", (p) => {
   const log = $("testlog");
   if (log) { log.append(h("div", { class: p.ok ? "ok" : p.ok === false ? "no" : "" }, p.text || "")); log.scrollTop = log.scrollHeight; }
 });
+
+// ------------------------------------------------------------------ Google account
+const gWant = { calendar: true, drive: true, sync: true }; // what to ask Google for at sign-in
+let gBusy = "";
+async function gSignIn(opts) {
+  gBusy = "Finish signing in in your browser. This page updates by itself.";
+  render();
+  const r = await J.invoke("google-signin", opts);
+  gBusy = "";
+  if (r && r.ok) toast("Signed in."); else if (r) toast(r.error || "Not signed in.");
+  render();
+}
+function ago(t) {
+  if (!t) return "not yet";
+  const s = Math.round((Date.now() - t) / 1000);
+  return s < 60 ? "just now" : s < 3600 ? `${Math.round(s / 60)} min ago` : when(t);
+}
+function pAccount() {
+  const g = S.google || {};
+  const head = pageHead("Google account", "Optional. Sign in so I can use your Google Calendar and Drive directly and keep my settings and memory the same on every PC. Without it, everything else works the same.");
+  const shares = h("div", { class: "card mt" }, h("b", { text: "What signing in shares" }), h("ul", { class: "plain" },
+    h("li", { text: "Your name and email address, so I can show who is signed in." }),
+    h("li", { text: "Calendar, if you allow it: the events you ask me to add or read." }),
+    h("li", { text: "Drive, if you allow it: only the files I put in your Drive (a Jonathan folder). Your other files stay out of my reach unless you ask me to work in Drive on screen." }),
+    h("li", { text: "Sync, if you allow it: one hidden Jonathan file in your own Google Drive. I can't see your other files." }),
+    h("li", { text: "It goes only between this PC and Google. There is no Jonathan server, and the sign-in stays on this PC, encrypted." })));
+  if (!g.configured) {
+    return h("div", { class: "page" }, head,
+      h("div", { class: "card" }, row("Not available in this copy yet", "Google sign-in needs the app's Google client, which comes with the installer. Builds from source can add it: see docs/google-sign-in.md.", null)), shares);
+  }
+  if (!g.signedIn) {
+    const pick = (key, title, sub) => h("label", { class: "row pick" }, h("div", { class: "t" }, h("b", { text: title }), h("span", { text: sub })),
+      h("input", { type: "checkbox", checked: gWant[key] ? true : null, onchange: (e) => { gWant[key] = e.target.checked; } }));
+    return h("div", { class: "page" }, head,
+      h("div", { class: "card" },
+        pick("calendar", "Use my Google Calendar", "Add and read events through Google, fast and exact, instead of clicking around the Calendar website."),
+        pick("drive", "Use my Google Drive", "Upload files from this PC, make Google Docs, and move, rename or share them. Your other Drive files I handle on screen in the browser."),
+        pick("sync", "Sync across my PCs", "Your safety choices, memory and people follow you when you sign in on another PC.")),
+      h("div", { class: "btnrow mt" },
+        h("button", { class: "btn go", disabled: gBusy || g.signingIn ? true : null, text: gBusy || g.signingIn ? "Waiting for Google…" : "Sign in with Google", onclick: () => gSignIn({ ...gWant }) })),
+      gBusy || g.signingIn ? h("p", { class: "hint mt", text: gBusy || "Finish signing in in your browser." }) : null,
+      shares);
+  }
+  const syncText = g.syncing ? "Syncing…" : g.syncError ? "Last try failed: " + g.syncError : "Last synced " + ago(g.syncedAt) + ".";
+  return h("div", { class: "page" }, head,
+    h("div", { class: "card" },
+      row(g.name || "Signed in", g.email, h("button", { class: "btn small ghost", text: "Sign out", onclick: async () => { await J.invoke("google-signout"); toast("Signed out. Jonathan no longer has access to your Google account."); } })),
+      g.calendar
+        ? row("Use my Google Calendar", "I add and read events through Google, no clicking. Invitations to other people always ask you first.", tog("googleCalendar", g.useCalendar))
+        : row("Use my Google Calendar", "Not allowed yet. Calendar tasks open the Calendar website instead.", h("button", { class: "btn small", text: "Allow", onclick: () => gSignIn({ calendar: true }) })),
+      g.drive
+        ? row("Use my Google Drive", "Uploads, new Docs, moving and renaming go through Google. Sharing and the bin always ask you first. Other Drive files: on screen.", tog("googleDrive", g.useDrive))
+        : row("Use my Google Drive", "Not allowed yet. Drive tasks happen on screen in the browser.", h("button", { class: "btn small", text: "Allow", onclick: () => gSignIn({ drive: true }) })),
+      g.sync
+        ? row("Sync across my PCs", (g.useSync ? syncText + " " : "") + "Safety choices, memory and people. Keys and this PC's voice settings stay here.",
+          h("div", { class: "btnrow" }, g.useSync ? h("button", { class: "btn small", text: "Sync now", disabled: g.syncing ? true : null, onclick: () => J.invoke("google-sync") }) : null, tog("googleSync", g.useSync)))
+        : row("Sync across my PCs", "Not allowed yet.", h("button", { class: "btn small", text: "Allow", onclick: () => gSignIn({ sync: true }) }))),
+    gBusy ? h("p", { class: "hint mt", text: gBusy }) : null,
+    shares);
+}
 
 // ------------------------------------------------------------------ Voice
 let micStream = null, micRaf = 0;

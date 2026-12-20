@@ -117,6 +117,30 @@ const TOOLS = [
     },
   },
   {
+    name: "drive",
+    description:
+      "Google Drive. upload = put a file from this PC into Drive (name = the PC file's name or full path, folder = where it is on the PC; to = Drive folder, default 'Jonathan'). " +
+      "create_doc = a new Google Doc (title + text). find = list Drive files matching name. open, rename (new_name), move (to = Drive folder), " +
+      "share (email + role view|edit; the user is asked first), trash (to Drive's bin; the user is asked first). " +
+      "Files Jonathan put in Drive are done directly; for the user's other Drive files it opens Drive in the browser and you finish on screen.",
+    parameters: {
+      type: "object",
+      properties: {
+        action: str("", { enum: ["upload", "create_doc", "find", "open", "rename", "move", "share", "trash"] }),
+        name: str("File name (in Drive, or on this PC for upload), or a full PC path for upload."),
+        folder: str("upload only: where the file is on this PC (desktop, downloads, documents…)."),
+        to: str("Drive folder name (upload, move). Default: Jonathan."),
+        new_name: str("New name (rename)."),
+        email: str("Who to share with (share). Only addresses the user gave or memory has."),
+        role: str("share: view or edit.", { enum: ["view", "edit"] }),
+        title: str("create_doc: the document's title."),
+        text: str("create_doc: the document's text."),
+        plan_step: planStep,
+      },
+      required: ["action"],
+    },
+  },
+  {
     name: "write_note",
     description: "Write text into a NEW note in one step: notepad (new tab), sticky (Sticky Notes, new note) or onenote (new page). The whole text is pasted at once; the user's existing notes are not touched.",
     parameters: {
@@ -311,6 +335,14 @@ function validate(name, raw) {
       if (a.action === "rename" && !a.new_name) return { ok: false, error: "rename needs new_name." };
       if ((a.action === "copy" || a.action === "move") && !a.to) return { ok: false, error: `${a.action} needs "to" (the destination folder).` };
       if (a.new_name && /[\\/:*?"<>|]/.test(a.new_name)) return { ok: false, error: 'A name cannot contain \\ / : * ? " < > |' };
+      break;
+    case "drive":
+      if (a.action === "create_doc" && !String(a.title || "").trim()) return { ok: false, error: "create_doc needs a title." };
+      if (!["create_doc", "find"].includes(a.action) && !String(a.name || "").trim()) return { ok: false, error: `drive ${a.action} needs the file's name.` };
+      if (a.action === "rename" && !String(a.new_name || "").trim()) return { ok: false, error: "rename needs new_name." };
+      if (a.action === "move" && !String(a.to || "").trim()) return { ok: false, error: 'move needs "to" (the Drive folder).' };
+      if (a.action === "share" && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(String(a.email || "").trim())) return { ok: false, error: "share needs the person's email address. ask_user for it if memory doesn't have it." };
+      if (a.new_name && /[\\/]/.test(a.new_name)) return { ok: false, error: "A Drive name can't contain / or \\." };
       break;
     case "write_note":
       if (!String(a.text).trim()) return { ok: false, error: "write_note needs the text." };

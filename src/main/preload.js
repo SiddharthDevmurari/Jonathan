@@ -6,7 +6,7 @@ const INVOKE = new Set([
   "state", "run", "stop", "voice", "listening", "settings", "save-key", "clear-key", "resize", "hide",
   "open-logs", "forget", "confirm-answer", "confirm-resize", "disclosure-ok", "log", "local-models", "exam",
   "card-resize", "card-close", "card-copy", "bubble-resize", "tasks-resize", "key-kind", "ai-use", "ai-test", "bubble-close", "bubble-pick", "recorder-done", "camera-frame", "camera-ready",
-  "people-save", "people-remove", "memory-edit", "activity", "copy-text", "open-url", "open-bar", "open-home", "try", "talk", "orb",
+  "people-save", "people-remove", "memory-edit", "activity", "copy-text", "open-url", "open-bar", "open-home", "try", "talk", "orb", "google-signin", "google-signout", "google-sync",
 ]);
 const EVENTS = new Set([
   "status", "step", "plan", "answer", "task", "heard", "ask", "listen", "listen-stop", "focus-input", "state", "notice",

@@ -48,8 +48,9 @@ class Agent extends EventEmitter {
    * @param {import('./apps').AppIndex} o.index
    * @param {object} [o.ui]
    */
-  constructor({ hand, provider, store, index, ui = {}, ollama = null }) {
+  constructor({ hand, provider, store, index, ui = {}, ollama = null, google = null }) {
     super();
+    this.google = google; // signed-in Google account (Calendar through the API), or null
     // Clicks and scrolls are led by Jonathan's own pointer; the user's mouse stays where it is (pointer.js).
     this.hand = withPointer(hand, () => this.ui, { secret: () => this.typingSecret });
     this.typingSecret = false;
