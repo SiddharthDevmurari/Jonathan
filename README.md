@@ -12,6 +12,11 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-Setup-0.3.0.exe"><img alt="Download Jonathan for Windows (Jonathan-Setup-0.3.0.exe)" src="https://img.shields.io/badge/Download%20for%20Windows-Jonathan--Setup--0.3.0.exe-3ccf5e?style=for-the-badge&labelColor=14150f"></a>
+  <br><sub>Windows 10/11, 64-bit · 119 MB · free</sub>
+</p>
+
+<p align="center">
   <a href="https://github.com/SiddharthDevmurari/Jonathan/releases/latest"><b>Download</b></a> ·
   <a href="https://youtu.be/2OsUJ-_bO98"><b>Watch on YouTube</b></a> ·
   <a href="#what-you-can-say">What you can say</a> ·
@@ -45,7 +50,7 @@ Hinglish**, it runs on a **free Gemini key**, and it **always asks before anythi
 
 | Step | |
 |---|---|
-| **1. Download** | Get `Jonathan-Setup-0.3.0.exe` from [**Releases**](https://github.com/SiddharthDevmurari/Jonathan/releases/latest) and run it. No admin rights needed. |
+| **1. Download** | [**Download `Jonathan-Setup-0.3.0.exe`**](https://github.com/SiddharthDevmurari/Jonathan/releases/download/v0.3.0/Jonathan-Setup-0.3.0.exe) (one click) and run it. No admin rights needed. |
 | **2. Add a free key** | Jonathan opens by itself. Paste a free Gemini key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey). It is stored encrypted with your Windows account. |
 | **3. Ask** | Press <kbd>Alt</kbd>+<kbd>J</kbd> to type, or <kbd>Alt</kbd>+<kbd>K</kbd> to talk. <kbd>Esc</kbd> stops it at any time. |
 
