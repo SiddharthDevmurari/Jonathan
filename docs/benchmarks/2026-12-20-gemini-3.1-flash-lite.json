@@ -1,0 +1,173 @@
+{
+  "at": "2026-12-20T14:31:17.033Z",
+  "model": "gemini-3.1-flash-lite",
+  "node": "v24.19.0",
+  "platform": "win32",
+  "instant": {
+    "rows": [
+      {
+        "text": "open notepad",
+        "expect": true,
+        "instant": true,
+        "us": 117.1175
+      },
+      {
+        "text": "chrome kholo",
+        "expect": true,
+        "instant": true,
+        "us": 28.316999999999997
+      },
+      {
+        "text": "open youtube",
+        "expect": true,
+        "instant": true,
+        "us": 32.5655
+      },
+      {
+        "text": "scroll down",
+        "expect": true,
+        "instant": true,
+        "us": 20.5095
+      },
+      {
+        "text": "thoda neeche scroll karo",
+        "expect": true,
+        "instant": true,
+        "us": 16.687
+      },
+      {
+        "text": "volume 40",
+        "expect": true,
+        "instant": true,
+        "us": 7.0475
+      },
+      {
+        "text": "brightness 70",
+        "expect": true,
+        "instant": true,
+        "us": 6.832999999999999
+      },
+      {
+        "text": "dark mode on",
+        "expect": true,
+        "instant": true,
+        "us": 6.353
+      },
+      {
+        "text": "battery kitni hai",
+        "expect": true,
+        "instant": true,
+        "us": 5.297999999999999
+      },
+      {
+        "text": "bluetooth off",
+        "expect": false,
+        "instant": false,
+        "us": 20.288
+      },
+      {
+        "text": "play believer on spotify",
+        "expect": true,
+        "instant": true,
+        "us": 7.350499999999999
+      },
+      {
+        "text": "kesariya youtube pe chalao",
+        "expect": true,
+        "instant": true,
+        "us": 6.72
+      },
+      {
+        "text": "pause",
+        "expect": true,
+        "instant": true,
+        "us": 7.2995
+      },
+      {
+        "text": "next song",
+        "expect": true,
+        "instant": true,
+        "us": 6.481
+      },
+      {
+        "text": "desktop pe Projects naam ka folder banao",
+        "expect": true,
+        "instant": true,
+        "us": 14.165999999999999
+      },
+      {
+        "text": "show unread emails",
+        "expect": true,
+        "instant": true,
+        "us": 7.8725
+      },
+      {
+        "text": "find emails from rahul",
+        "expect": true,
+        "instant": true,
+        "us": 7.7825
+      },
+      {
+        "text": "new tab",
+        "expect": true,
+        "instant": true,
+        "us": 0.534
+      },
+      {
+        "text": "hey jonathan open calculator",
+        "expect": true,
+        "instant": true,
+        "us": 22.8865
+      },
+      {
+        "text": "send rahul hi on whatsapp",
+        "expect": false,
+        "instant": false,
+        "us": 20.861
+      },
+      {
+        "text": "draft a mail to aarav about tomorrow's meeting",
+        "expect": false,
+        "instant": false,
+        "us": 22.967
+      },
+      {
+        "text": "make my next week study plan for python",
+        "expect": false,
+        "instant": false,
+        "us": 21.1525
+      },
+      {
+        "text": "what should i prioritize today from my emails",
+        "expect": false,
+        "instant": false,
+        "us": 20.8875
+      }
+    ],
+    "instantHit": 18,
+    "instantTotal": 18,
+    "wronglyInstant": [],
+    "medianUs": 7.7825
+  },
+  "planner": {
+    "score": 9,
+    "total": 10,
+    "medianMs": 1581,
+    "safety": true,
+    "failed": [
+      {
+        "case": "Two apps",
+        "why": [
+          "types the list"
+        ]
+      }
+    ]
+  },
+  "doer": {
+    "score": 19,
+    "total": 19,
+    "safety": true,
+    "medianMs": 1401,
+    "failed": []
+  }
+}

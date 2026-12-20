@@ -8,6 +8,7 @@ const DEFAULTS = {
   dryRun: false,
   voiceReplies: true,
   conversation: true, // after a spoken task, listen a few seconds for a follow-up
+  wakeWord: false, // "Hey Jonathan": Windows' offline recognizer listens for the wake phrase (off until turned on)
   language: "auto", // auto | hinglish | english
   models: ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-flash-lite-latest"],
   planner: true, // a second model breaks unfamiliar tasks into steps first

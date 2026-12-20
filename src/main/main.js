@@ -14,6 +14,7 @@ const { Ollama } = require("../engine/providers/ollama");
 const { runExam } = require("../engine/exam");
 const { voiceAnswer } = require("../engine/safety");
 const talk = require("../engine/talk");
+const { WakeWord } = require("../engine/wake");
 const { glideMs } = require("../engine/pointer");
 const { hasSpotify } = talk;
 
@@ -52,6 +53,7 @@ let barHeight = 120;
 let lastBuddy = null, buddyArrive = 0;
 let hideBarTimer = null, hideOverlayTimer = null;
 const hotkeys = { bar: null, talk: null };
+let wake = null; // "Hey Jonathan" listener (off unless turned on in Voice)
 let homeWin = null; // the "Jonathan" app window: setup, learning, people, activity
 
 if (!app.requestSingleInstanceLock()) {
@@ -91,6 +93,15 @@ async function start() {
   ipc();
 
   hand.start().catch((e) => notice("My screen helper didn't start: " + e.message, "error"));
+  wake = new WakeWord({
+    getState: () => ({ busy: agent.busy, listening, speakingUntil }),
+    onWake: () => { if (!agent.busy || pendingConfirm || agent.pendingAsk) startTalk({ chime: true }); },
+    onStatus: (status, detail) => {
+      if (status === "error") notice("Wake word: " + detail, "error");
+      pushState();
+    },
+  });
+  if (store.settings.wakeWord) wake.start();
   index.refresh();
   // First run, or no key yet: open the Jonathan app so setup is explained, not squeezed into the bar.
   if (!store.settings.disclosureSeen || !aiState().list.some((x) => x.hasKey)) showHome();
@@ -102,6 +113,7 @@ async function start() {
 app.on("will-quit", () => {
   globalShortcut.unregisterAll();
   if (hand) hand.stop();
+  if (wake) wake.stop();
 });
 
 // ================================================================== key
@@ -564,12 +576,12 @@ function setKillSwitch(on) {
   } catch {}
 }
 
-async function startTalk() {
-  if (listening) { bar.webContents.send("listen-stop"); return; }
+async function startTalk({ chime = false } = {}) {
+  if (listening) { if (!chime) bar.webContents.send("listen-stop"); return; }
   await rememberForeground();
   // Talking: a small pill at the top instead of the whole bar (the bar stays if it is already open).
   voiceUi = !bar.isVisible();
-  bar.webContents.send("listen", { purpose: pendingConfirm ? "confirm" : agent.pendingAsk ? "answer" : "command" });
+  bar.webContents.send("listen", { purpose: pendingConfirm ? "confirm" : agent.pendingAsk ? "answer" : "command", chime });
 }
 
 /** Conversation mode: after a spoken task, listen a few seconds for a follow-up ("keep scrolling"), no key needed. */
@@ -816,12 +828,13 @@ function stateFor() {
     version: app.getVersion(),
     availableModels: avail,
     busy: agent.busy,
+    wake: wake ? { status: wake.status, detail: wake.detail || "" } : { status: "off", detail: "" },
     logo: fs.existsSync(logo) ? "file:///" + logo.replace(/\\/g, "/") : null,
   };
 }
 
 function applySettings(patch) {
-  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases"];
+  const allowed = ["mode", "dryRun", "voiceReplies", "language", "models", "startAtLogin", "marks", "planner", "plannerLocal", "conversation", "approvePhrases", "wakeWord"];
   const clean = Object.fromEntries(Object.entries(patch).filter(([k]) => allowed.includes(k)));
   if (clean.mode && !["careful", "handsfree", "everything"].includes(clean.mode)) delete clean.mode;
   if (clean.language && !["auto", "hinglish", "english"].includes(clean.language)) delete clean.language;
@@ -836,6 +849,7 @@ function applySettings(patch) {
   if (clean.models && (!Array.isArray(clean.models) || !clean.models.every((m) => /^[a-z0-9.\-]+$/i.test(m)))) delete clean.models;
   store.set(clean);
   if (clean.models) { provider.models = store.settings.models; provider.active = 0; }
+  if ("wakeWord" in clean && wake) clean.wakeWord ? wake.start() : wake.stop();
   if ("startAtLogin" in clean) app.setLoginItemSettings({ openAtLogin: !!clean.startAtLogin });
   pushState();
   refreshTray();

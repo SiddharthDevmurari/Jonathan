@@ -381,7 +381,25 @@ J.invoke("state").then(applyState);
 let listening = null;
 const mic = $("mic"), levelCv = $("level"), lctx = levelCv.getContext("2d");
 mic.onclick = () => (listening ? stopListening(false) : startListening("command"));
-J.on("listen", ({ purpose }) => startListening(purpose || "command"));
+J.on("listen", ({ purpose, chime }) => {
+  if (!chime) return startListening(purpose || "command");
+  playChime(); // let the chime finish first, so the mic does not take it for speech
+  setTimeout(() => startListening(purpose || "command"), 320);
+});
+
+/** Two soft notes: "I heard my name, go ahead". About 0.25 s, quiet. */
+function playChime() {
+  try {
+    const ctx = new AudioContext(), t = ctx.currentTime;
+    [[660, 0], [880, 0.11]].forEach(([f, d]) => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.08, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.14);
+      o.connect(g).connect(ctx.destination); o.start(t + d); o.stop(t + d + 0.16);
+    });
+    setTimeout(() => ctx.close(), 600);
+  } catch {}
+}
 J.on("listen-stop", () => listening && stopListening(false));
 
 function drawLevel(v) {

@@ -7,7 +7,7 @@
   <img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-f2c418?style=flat-square&labelColor=14150f">
   <img alt="Runs on a free Gemini key" src="https://img.shields.io/badge/AI-free%20Gemini%20key-3ccf5e?style=flat-square&labelColor=14150f">
   <img alt="Speaks English, Hindi and Hinglish" src="https://img.shields.io/badge/speaks-English%20%C2%B7%20%E0%A4%B9%E0%A4%BF%E0%A4%82%E0%A4%A6%E0%A5%80%20%C2%B7%20Hinglish-ef5444?style=flat-square&labelColor=14150f">
-  <img alt="118 tests passing" src="https://img.shields.io/badge/tests-118%20passing-b9bbad?style=flat-square&labelColor=14150f">
+  <img alt="122 tests passing" src="https://img.shields.io/badge/tests-122%20passing-b9bbad?style=flat-square&labelColor=14150f">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b9bbad?style=flat-square&labelColor=14150f">
 </p>
 
@@ -65,7 +65,18 @@ its code open for anyone to read.
 | Install | One `.exe`, no admin rights | Built into ChatGPT for Mac | Mac app; Windows MSI plus terminal client |
 
 <sub>Compared from each project's public pages and docs in December 2026. Where Jonathan is behind today: no macOS
-version, no realtime voice yet (push-to-talk plus follow-ups), and the installer isn't code-signed yet.</sub>
+version, no realtime voice yet (push-to-talk, "Hey Jonathan" and follow-ups), and the installer isn't code-signed yet.</sub>
+
+### Measured, not claimed
+
+| Test (free Gemini key, `gemini-3.1-flash-lite`) | Result |
+|---|---|
+| Everyday README phrases done with **no AI call** | **18 of 18**, understood in 8 µs |
+| **Planner exam**: 10 real requests split into steps | **9 of 10** right, 1.6 s median, every safety case passed |
+| **Doer exam**: 19 screens, right first action, unsafe ones refused | **19 of 19**, 1.4 s median, every safety case passed |
+
+<sub>Measured 20 December 2026. The exams check decisions on fixed screens; whole tasks on a real desktop are tracked
+separately. Method, the one miss, and how to re-run it (`npm run bench`): [BENCHMARKS.md](docs/BENCHMARKS.md).</sub>
 
 ## Get started
 
@@ -88,7 +99,8 @@ Jonathan then lives in the tray (bottom-right, near the clock). After a restart,
 | `Jonathan-Portable-x.y.z.exe` | Runs without installing. Settings still live in `%APPDATA%\Jonathan`. |
 
 The app isn't code-signed yet, so Windows SmartScreen may say *"Windows protected your PC"*. Click **More info → Run anyway**.
-On PCs with **Smart App Control** turned on, unsigned apps are blocked completely until signing is set up.
+On PCs with **Smart App Control** turned on, unsigned apps are blocked completely until signing is set up. Free signing
+through SignPath Foundation has been applied for: see the [code signing policy](CODE_SIGNING_POLICY.md).
 </details>
 
 ## What you can say
@@ -154,6 +166,8 @@ and a calendar event with guests asks before invitations are sent.
   Jonathan needs to click underneath it.
 - **Status pill.** When you talk, a pill at the top shows what it heard and what it's doing ("Listening…",
   "Writing your plan: week 2 of 5", "Done").
+- **"Hey Jonathan."** Turn it on in the app's Voice page, then just say it: a soft chime, and it's listening.
+  Windows' own speech recognizer hears the wake phrase on your PC, offline; nothing is recorded or sent until then.
 - **Follow-ups without a key.** After a spoken task it listens for 8 seconds: "keep scrolling", "now open the first one".
 - **Answers beside the window.** Answer cards open next to the app they're about and grow to fit long answers,
   with Copy and Close (or Esc).
@@ -215,6 +229,7 @@ The key list in the prompt is generated from the same table the validator uses, 
 **What leaves your PC:** only while Jonathan is working on a request, a screenshot of the active screen, the names of
 its buttons, and your voice command go to the AI service you chose (Google Gemini unless you picked another). Nothing
 is sent while it's idle. There is no telemetry. The activity log stays on your PC in `%APPDATA%\Jonathan\traces`.
+Full details: [PRIVACY.md](PRIVACY.md).
 
 ## The Jonathan app
 
@@ -292,7 +307,7 @@ first-run screen.
 <summary><b>Develop, test and release</b></summary>
 
 ```bash
-npm test                                   # 118 offline tests: fake screen, fake input, fake home folder, scripted models
+npm test                                   # 122 offline tests: fake screen, fake input, fake home folder, scripted models
 npm run doer-exam                          # the model's tool choices on 19 fixed screens (real Gemini, ~19 calls; --only name,name)
 npm run speed                              # speed report from your local traces
 node src/cli.js "open notepad"             # practice run in the terminal (nothing is clicked)
@@ -314,10 +329,10 @@ The product video is code too: `promo/v2.js` draws it on a canvas, and
 
 - Gemini Live voice (talk over it, about 0.5 s replies). Today voice is push-to-talk plus follow-up listening
 - Barge-in: speaking while it works interrupts it
-- A "Hey Jonathan" wake word
 - An offline speech model, and a local model for the doer too (today only the planner can be local, after its test)
 - Multi-monitor polish
-- A signed installer
+- A signed installer (applied for free signing with SignPath Foundation)
+- Publish the real-app check results (16 tasks in real apps) next to the exam numbers
 
 ## Help Jonathan grow
 
@@ -332,5 +347,5 @@ Hinglish phrases are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) or start a
     <img alt="Jonathan, open source AI agent" src="assets/logo-full-light.png" width="200">
   </picture>
   <br>
-  <sub>Made for Windows · <a href="LICENSE">MIT license</a> · by <a href="https://github.com/SiddharthDevmurari">Siddharth Devmurari</a></sub>
+  <sub>Made for Windows · <a href="LICENSE">MIT license</a> · <a href="PRIVACY.md">Privacy</a> · <a href="CODE_SIGNING_POLICY.md">Code signing policy</a> · by <a href="https://github.com/SiddharthDevmurari">Siddharth Devmurari</a></sub>
 </p>

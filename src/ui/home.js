@@ -371,12 +371,19 @@ function pVoice() {
     pageHead("Voice", "Hold the talk shortcut, say what you want, let go. Hindi, English and Hinglish are understood."),
     h("div", { class: "card" },
       row("Talk shortcut", "Press it anywhere, speak, and I start when you stop talking.", h("kbd", { text: S.hotkeys.talk || "not set" })),
+      row("Hey Jonathan", wakeHint(), tog("wakeWord", S.settings.wakeWord)),
       row("Microphone", "Speak and watch the bar move. If it stays still, check Windows sound settings.", h("div", { class: "btnrow microw" }, meter, micBtn)),
       row("Conversation", "After a spoken task, I listen 8 seconds for a follow-up like “usko bhi bhejo”.", tog("conversation", S.settings.conversation)),
       row("Speak my replies", "I answer out loud after voice commands.", tog("voiceReplies", S.settings.voiceReplies)),
       row("Reply language", "Auto answers in the language you used.", seg("language", [["auto", "Auto"], ["hinglish", "Hinglish"], ["english", "English"]]))),
     h("p", { class: "hint mt", text: S.ai.using === "gemini" || S.ai.using === "openai" ? "Your voice is turned into text by " + (S.ai.using === "openai" ? "OpenAI" : "Gemini") + ", only while you hold the shortcut." : "Your AI service can't hear, so voice uses your Gemini key." }),
   );
+}
+function wakeHint() {
+  const w = S.wake || {};
+  if (S.settings.wakeWord && w.status === "error") return "Not working: " + w.detail;
+  if (S.settings.wakeWord && w.status === "on") return "Listening for “Hey Jonathan”. Windows recognizes it on this PC; nothing is recorded or sent.";
+  return "Say “Hey Jonathan” instead of pressing the shortcut. Windows recognizes it on this PC, offline; nothing is recorded or sent.";
 }
 async function startMic() {
   try {

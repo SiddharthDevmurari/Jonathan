@@ -17,7 +17,8 @@
     "speed": "node scripts/speed.js",
     "doer-exam": "node scripts/doer-exam.js",
     "dist": "electron-builder --win --publish never",
-    "dist:dir": "electron-builder --win dir --publish never"
+    "dist:dir": "electron-builder --win dir --publish never",
+    "bench": "node scripts/bench.js"
   },
   "devDependencies": {
     "electron": "45.8.2",
