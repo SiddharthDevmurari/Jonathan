@@ -6,17 +6,22 @@ const { WakeWord, parseLine, shouldWake } = require("../src/engine/wake");
 
 test("parses the helper's lines", () => {
   assert.deepStrictEqual(parseLine("READY en-US"), { type: "ready", culture: "en-US" });
-  assert.deepStrictEqual(parseLine("HEARD 0.877 hey jonathan\r"), { type: "heard", confidence: 0.877, text: "hey jonathan" });
+  assert.deepStrictEqual(parseLine("HEARD 0.877 hey jonathan\r"), { type: "heard", near: false, confidence: 0.877, text: "hey jonathan" });
+  assert.deepStrictEqual(parseLine("NEAR 0.468 hey jonathan"), { type: "heard", near: true, confidence: 0.468, text: "hey jonathan" });
   assert.deepStrictEqual(parseLine("ERROR no microphone found"), { type: "error", message: "no microphone found" });
   assert.strictEqual(parseLine("something else"), null);
 });
 
-test("wakes on a clear wake phrase only", () => {
+test("wakes on a wake phrase, drops the weakest guesses", () => {
   const now = 100000;
-  assert.ok(shouldWake({ type: "heard", confidence: 0.7, text: "hey jonathan" }, { now }));
-  assert.ok(!shouldWake({ type: "heard", confidence: 0.4, text: "hey jonathan" }, { now }), "too unsure");
-  assert.ok(!shouldWake({ type: "heard", confidence: 0.7, text: "jonathan" }, { now }), "the bare name needs more certainty");
-  assert.ok(shouldWake({ type: "heard", confidence: 0.9, text: "jonathan" }, { now }));
+  // scores measured on a laptop mic
+  assert.ok(shouldWake({ type: "heard", confidence: 0.522, text: "hey jonathan" }, { now }));
+  assert.ok(!shouldWake({ type: "heard", confidence: 0.282, text: "okay jonathan" }, { now }), "\"open notepad\" forced into a wake guess");
+  assert.ok(shouldWake({ type: "heard", confidence: 0.696, text: "jonathan" }, { now }));
+  assert.ok(shouldWake({ type: "heard", near: true, confidence: 0.468, text: "hey jonathan" }, { now }), "a near miss on the full phrase");
+  assert.ok(!shouldWake({ type: "heard", confidence: 0.5, text: "jonathan" }, { now }), "the bare name needs more certainty");
+  assert.ok(!shouldWake({ type: "heard", near: true, confidence: 0.03, text: "hello jonathan" }, { now }));
+  assert.ok(!shouldWake({ type: "heard", near: true, confidence: 0.9, text: "jonathan" }, { now }), "a rejected bare name never wakes");
 });
 
 test("ignores the wake phrase while listening, while I speak, and right after waking", () => {

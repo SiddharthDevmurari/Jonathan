@@ -5,7 +5,9 @@ const { spawn } = require("node:child_process");
 const path = require("node:path");
 
 const SCRIPT = path.join(__dirname, "..", "..", "native", "wake.ps1").replace("app.asar", "app.asar.unpacked");
-const MIN_CONFIDENCE = { bare: 0.85, prefixed: 0.6 }; // "jonathan" alone must be clearer than "hey jonathan"
+// Measured on a laptop mic (wake.ps1 -Diag): real wake phrases scored 0.52 to 0.95; other speech was rejected or
+// forced into a wake guess scoring at most 0.28 (near misses at most 0.03). A false wake only starts listening.
+const MIN_CONFIDENCE = { prefixed: 0.45, bare: 0.6, near: 0.4 }; // "jonathan" alone must be clearer than "hey jonathan"
 const COOLDOWN_MS = 2500;
 
 /** One stdout line → an event, or null. Pure, so it can be tested. */
@@ -13,7 +15,7 @@ function parseLine(line) {
   const s = String(line || "").trim();
   let m;
   if ((m = /^READY\s*(\S*)/.exec(s))) return { type: "ready", culture: m[1] || "" };
-  if ((m = /^HEARD\s+([\d.]+)\s+(.+)$/.exec(s))) return { type: "heard", confidence: Number(m[1]), text: m[2].trim().toLowerCase() };
+  if ((m = /^(HEARD|NEAR)\s+([\d.]+)\s+(.+)$/.exec(s))) return { type: "heard", near: m[1] === "NEAR", confidence: Number(m[2]), text: m[3].trim().toLowerCase() };
   if ((m = /^ERROR\s+(.+)$/.exec(s))) return { type: "error", message: m[1] };
   return null;
 }
@@ -23,7 +25,8 @@ function shouldWake(ev, state = {}) {
   if (!ev || ev.type !== "heard") return false;
   const now = state.now ?? Date.now();
   const bare = ev.text === "jonathan";
-  if (ev.confidence < (bare ? MIN_CONFIDENCE.bare : MIN_CONFIDENCE.prefixed)) return false;
+  if (ev.near && bare) return false; // a rejected bare name is too weak
+  if (ev.confidence < (ev.near ? MIN_CONFIDENCE.near : bare ? MIN_CONFIDENCE.bare : MIN_CONFIDENCE.prefixed)) return false;
   if (state.listening) return false; // already listening
   if (now < (state.speakingUntil || 0) + 400) return false; // my own voice saying "Jonathan"
   if (now - (state.lastWake || 0) < COOLDOWN_MS) return false;
